@@ -5,10 +5,10 @@
 // the standard template settings and the design token table.
 
 /** PageId is any page in the registry. */
-export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin'
+export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin'
 
 /** EnginePageId is a page the rendering engine renders from a template. */
-export type EnginePageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel'
+export type EnginePageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel'
 
 export type Tier = 'open' | 'checkout' | 'guarded' | 'private' | 'staff'
 
@@ -99,6 +99,54 @@ export const PAGES: readonly RegistryPage[] = [
     "path": "/{group}/{service}",
     "paths": [
       "/{group}/{service}"
+    ],
+    "prefix": false,
+    "tier": "open",
+    "upstream": "engine",
+    "fallback": null,
+    "cache": {
+      "ttl": 3600,
+      "swr": 86400
+    },
+    "requires": null
+  },
+  {
+    "id": "kb",
+    "path": "/help",
+    "paths": [
+      "/help"
+    ],
+    "prefix": false,
+    "tier": "open",
+    "upstream": "engine",
+    "fallback": null,
+    "cache": {
+      "ttl": 3600,
+      "swr": 86400
+    },
+    "requires": null
+  },
+  {
+    "id": "kb.category",
+    "path": "/help/{category}",
+    "paths": [
+      "/help/{category}"
+    ],
+    "prefix": false,
+    "tier": "open",
+    "upstream": "engine",
+    "fallback": null,
+    "cache": {
+      "ttl": 3600,
+      "swr": 86400
+    },
+    "requires": null
+  },
+  {
+    "id": "kb.article",
+    "path": "/help/{category}/{article}",
+    "paths": [
+      "/help/{category}/{article}"
     ],
     "prefix": false,
     "tier": "open",
@@ -706,6 +754,14 @@ export const STANDARD_SETTINGS: readonly SettingSchemaEntry[] = [
           'Open a ticket from your client area at any hour. Support handles setup problems, migrations and anything that stops working.',
       },
     ],
+  },
+  { id: 'kb.title', type: 'text', label: 'Help centre heading', max: 160, default: 'How can we help?' },
+  {
+    id: 'kb.subtitle',
+    type: 'text',
+    label: 'Help centre subheading',
+    max: 600,
+    default: 'Search our guides or browse them by topic.',
   },
 ]
 

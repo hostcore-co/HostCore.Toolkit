@@ -179,6 +179,7 @@ export interface PlatformUrlRule {
 /** Where a template takes the link to each platform page it may link to. */
 const PAGE_LINKS: Readonly<Record<string, string>> = {
   domains: "useNav().links.domains, which is empty when the store sells no domains",
+  kb: "useNav().links.kb, which is empty when the store has no help centre",
   checkout: "a plan's checkout_url, or service.url for a card (it already points at checkout for a single-plan service)",
   login: 'useNav().links.login',
   signup: 'useNav().links.signup',

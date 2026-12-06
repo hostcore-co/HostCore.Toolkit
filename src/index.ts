@@ -67,6 +67,9 @@ export { island } from './v2/island'
 export { asset } from './v2/env'
 export { actionHref } from './v2/action'
 export { searchDomains } from './v2/domains'
+export { searchKb } from './v2/kb'
+export { RichText } from './v2/rich-text'
+export type { RichTextComponents, RichTextKnownType, RichTextNodeProps, RichTextProps } from './v2/rich-text'
 export { useCheckoutPlan, useCheckoutDomains, useCheckoutSuccess, useCheckoutCancel, CHECKOUT_SUCCESS_PATH } from './v2/checkout/hooks'
 export type { CheckoutCancel, CheckoutState, CheckoutSuccess, CustomerState, DomainCheckout, OfferControl, PlanCheckout } from './v2/checkout/hooks'
 export {
@@ -87,6 +90,7 @@ export type { CheckoutActions, PageCheckout } from './v2/checkout/calls'
 export { BANK_TRANSFER, CHECKOUT_PROBLEMS, orderOptionsMinor, sortedOrderForm } from './v2/checkout/flow'
 export type { AddonSelection, CheckoutProblem, OrderValues } from './v2/checkout/flow'
 export type { PageDomainSearch } from './v2/domains'
+export type { PageKbSearch } from './v2/kb'
 export type { ActionFor, ActionParams, ActionQuery, ActionWithParams, DomainCheckoutParams } from './v2/action'
 export {
   formatMoney,
@@ -150,12 +154,27 @@ export type {
   DomainsData,
   Group,
   HomeData,
+  KbArticle,
+  KbArticleCard,
+  KbArticleData,
+  KbCategoryCard,
+  KbCategoryData,
+  KbCategoryRef,
+  KbData,
+  KbHeading,
+  KbSearchError,
+  KbSearchOutcome,
+  KbSearchSuccess,
   Nav,
   NavLinks,
   NotFoundData,
   PageDataMap,
   PageEnvelope,
   Plan,
+  RichTextCalloutTone,
+  RichTextMarks,
+  RichTextNode,
+  RichTextNodeType,
   ServiceCard,
   Store,
 } from '../contract/dist/ts/contract-2026-11'

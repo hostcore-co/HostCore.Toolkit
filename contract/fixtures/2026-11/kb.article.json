@@ -1,0 +1,786 @@
+{
+  "contract": "2026-11",
+  "page": {
+    "id": "kb.article",
+    "params": {
+      "category": "dns",
+      "article": "point-your-domain"
+    }
+  },
+  "redirect": null,
+  "meta": {
+    "title": "Point your domain at your server — Acme Hosting",
+    "description": "Set two DNS records at your registrar, then wait for them to reach the rest of the internet.",
+    "og_image": "https://cdn.example.com/acme/kb/dns-panel.webp",
+    "no_index": false
+  },
+  "store": {
+    "name": "Acme Hosting",
+    "domain": "acme.test",
+    "logo_url": "https://cdn.example.com/acme/logo.svg",
+    "favicon_url": "https://cdn.example.com/acme/favicon.ico",
+    "locale": "en",
+    "currency": "USD",
+    "business": {
+      "address_line1": "1 Example Street",
+      "address_line2": "Suite 2",
+      "city": "Springfield",
+      "state": "OR",
+      "country": "US",
+      "postal_code": "97403",
+      "business_number": "EX-1234567",
+      "tax_number": "EX-TAX-0001",
+      "phone_number": "+1 555 0100",
+      "billing_email": "billing@acme.test"
+    },
+    "theme": {
+      "background": "#141517",
+      "surface": "#111214",
+      "surface_raised": "#191A1C",
+      "border": "#27282A",
+      "text": "#FFFFFF",
+      "text_muted": "#A2A3A7",
+      "accent": "#34D0FF",
+      "accent_strong": "#1F9DFF"
+    },
+    "root_redirect_url": "",
+    "login_image_url": "https://cdn.example.com/acme/login.jpg",
+    "signup_image_url": ""
+  },
+  "nav": {
+    "groups": [
+      {
+        "id": "grp_games",
+        "name": "Game Servers",
+        "slug": "games",
+        "url": "/games",
+        "description": "Low-latency servers for the games you play.",
+        "image": "https://cdn.example.com/acme/games.jpg",
+        "marketing": {
+          "title": "Game servers",
+          "description": "Your own server, online in minutes.",
+          "features": [
+            {
+              "icon": "bolt",
+              "text": "Instant setup"
+            },
+            {
+              "icon": "shield",
+              "text": "DDoS protection"
+            }
+          ]
+        }
+      },
+      {
+        "id": "grp_web",
+        "name": "Web Hosting & Email",
+        "slug": "web",
+        "url": "/web",
+        "description": "Sites, mail and databases.",
+        "image": "",
+        "marketing": {
+          "title": "",
+          "description": "",
+          "features": []
+        }
+      }
+    ],
+    "links": {
+      "home": "/",
+      "login": "/login",
+      "signup": "/signup",
+      "account": "/dashboard",
+      "domains": "/domains",
+      "kb": "/help",
+      "terms": "https://acme.test/legal/terms",
+      "privacy": "https://acme.test/legal/privacy"
+    }
+  },
+  "settings": {
+    "hero.title": "Servers that just work",
+    "hero.subtitle": "Game servers and hosting from Acme.",
+    "hero.highlights": [
+      "Online in minutes",
+      "Backups included"
+    ],
+    "hero.primary_cta": {
+      "label": "See plans",
+      "href": "/games"
+    },
+    "hero.secondary_cta": {
+      "label": "Search domains",
+      "href": "/domains"
+    },
+    "categories.title": "What we host",
+    "categories.subtitle": "Pick a category.",
+    "features.title": "Why Acme",
+    "features.subtitle": "",
+    "features.cards": [
+      {
+        "title": "Fast",
+        "description": "NVMe everywhere."
+      }
+    ],
+    "faq.title": "Questions",
+    "faq.subtitle": "Answers to common ones.",
+    "faq.items": [
+      {
+        "question": "Can I upgrade?",
+        "answer": "Yes, at any time."
+      }
+    ],
+    "kb.title": "How can we help?",
+    "kb.subtitle": "Search our guides or browse them by topic.",
+    "acme.banner_color": "#ff8800"
+  },
+  "actions": {
+    "domain_search": {
+      "method": "POST",
+      "url": "/api/v1/public/domains/search"
+    },
+    "domain_checkout": {
+      "method": "GET",
+      "url": "/checkout/domains"
+    },
+    "kb_search": {
+      "method": "POST",
+      "url": "/api/v1/public/kb/search"
+    }
+  },
+  "data": {
+    "article": {
+      "id": "kba_point",
+      "title": "Point your domain at your server",
+      "url": "/help/dns/point-your-domain",
+      "excerpt": "Set two DNS records at your registrar, then wait for them to reach the rest of the internet.",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Your domain and your server are separate things: the domain is a name, and DNS tells the internet which server that name means. "
+              },
+              {
+                "type": "text",
+                "text": "Read "
+              },
+              {
+                "type": "text",
+                "text": "Which DNS records do I need?",
+                "marks": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strike": false,
+                  "code": false,
+                  "href": "/help/dns/dns-records"
+                }
+              },
+              {
+                "type": "text",
+                "text": " first if DNS is new to you."
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "level": 2,
+            "id": "before-you-start",
+            "content": [
+              {
+                "type": "text",
+                "text": "Before you start"
+              }
+            ]
+          },
+          {
+            "type": "bullet_list",
+            "content": [
+              {
+                "type": "list_item",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "The "
+                      },
+                      {
+                        "type": "text",
+                        "text": "IP address",
+                        "marks": {
+                          "bold": true,
+                          "italic": false,
+                          "underline": false,
+                          "strike": false,
+                          "code": false,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": " of your server, from its overview page."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list_item",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "A sign-in for the registrar your domain is with, which may be "
+                      },
+                      {
+                        "type": "text",
+                        "text": "another company",
+                        "marks": {
+                          "bold": false,
+                          "italic": true,
+                          "underline": false,
+                          "strike": false,
+                          "code": false,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "level": 2,
+            "id": "add-the-records",
+            "content": [
+              {
+                "type": "text",
+                "text": "Add the records"
+              }
+            ]
+          },
+          {
+            "type": "ordered_list",
+            "start": 3,
+            "content": [
+              {
+                "type": "list_item",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Open the DNS settings for your domain at your registrar."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list_item",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Add an "
+                      },
+                      {
+                        "type": "text",
+                        "text": "A",
+                        "marks": {
+                          "bold": false,
+                          "italic": false,
+                          "underline": false,
+                          "strike": false,
+                          "code": true,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": " record for "
+                      },
+                      {
+                        "type": "text",
+                        "text": "@",
+                        "marks": {
+                          "bold": false,
+                          "italic": false,
+                          "underline": false,
+                          "strike": false,
+                          "code": true,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": " with your server's IP address."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list_item",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Add a "
+                      },
+                      {
+                        "type": "text",
+                        "text": "CNAME",
+                        "marks": {
+                          "bold": false,
+                          "italic": false,
+                          "underline": false,
+                          "strike": false,
+                          "code": true,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": " record for "
+                      },
+                      {
+                        "type": "text",
+                        "text": "www",
+                        "marks": {
+                          "bold": false,
+                          "italic": false,
+                          "underline": false,
+                          "strike": false,
+                          "code": true,
+                          "href": ""
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": " that points at your domain."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "src": "https://cdn.example.com/acme/kb/dns-panel.webp",
+            "width": 1600,
+            "height": 900,
+            "alt": "The DNS settings page with an A record filled in",
+            "caption": "An A record for the bare domain."
+          },
+          {
+            "type": "table",
+            "content": [
+              {
+                "type": "table_row",
+                "content": [
+                  {
+                    "type": "table_header",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Type"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_header",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Name"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_header",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Value"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table_row",
+                "content": [
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "A"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "@"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "203.0.113.10"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table_row",
+                "content": [
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "CNAME"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "www"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "table_cell",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "acme.test"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "table_row",
+                "content": [
+                  {
+                    "type": "table_cell",
+                    "colspan": 3,
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Leave every other record as it is.",
+                            "marks": {
+                              "bold": false,
+                              "italic": false,
+                              "underline": true,
+                              "strike": false,
+                              "code": false,
+                              "href": ""
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "callout",
+            "tone": "warning",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Changes can take up to 24 hours to reach everyone. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Waiting is normal",
+                    "marks": {
+                      "bold": true,
+                      "italic": true,
+                      "underline": false,
+                      "strike": false,
+                      "code": false,
+                      "href": ""
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": ": there is nothing to fix."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "level": 3,
+            "id": "check-your-records",
+            "content": [
+              {
+                "type": "text",
+                "text": "Check your records"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Run this from a terminal on your computer:"
+              }
+            ]
+          },
+          {
+            "type": "code_block",
+            "language": "bash",
+            "content": [
+              {
+                "type": "text",
+                "text": "dig +short acme.test\ndig +short www.acme.test"
+              }
+            ]
+          },
+          {
+            "type": "blockquote",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Both lines should print your server's IP address."
+                  },
+                  {
+                    "type": "hard_break"
+                  },
+                  {
+                    "type": "text",
+                    "text": "If they do not, wait an hour and try again."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "horizontal_rule"
+          },
+          {
+            "type": "heading",
+            "level": 4,
+            "id": "still-stuck",
+            "content": [
+              {
+                "type": "text",
+                "text": "Still stuck?"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Your registrar's own guide may help: see "
+              },
+              {
+                "type": "text",
+                "text": "the ICANN registrar list",
+                "marks": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strike": false,
+                  "code": false,
+                  "href": "https://www.icann.org/registrar-reports/accredited-list.html"
+                }
+              },
+              {
+                "type": "text",
+                "text": ", or "
+              },
+              {
+                "type": "text",
+                "text": "open a ticket",
+                "marks": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strike": false,
+                  "code": false,
+                  "href": "/dashboard/tickets/new"
+                }
+              },
+              {
+                "type": "text",
+                "text": ". Old instructions said to use "
+              },
+              {
+                "type": "text",
+                "text": "nameservers",
+                "marks": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strike": true,
+                  "code": false,
+                  "href": ""
+                }
+              },
+              {
+                "type": "text",
+                "text": " instead."
+              }
+            ]
+          }
+        ]
+      },
+      "toc": [
+        {
+          "id": "before-you-start",
+          "text": "Before you start",
+          "level": 2
+        },
+        {
+          "id": "add-the-records",
+          "text": "Add the records",
+          "level": 2
+        },
+        {
+          "id": "check-your-records",
+          "text": "Check your records",
+          "level": 3
+        },
+        {
+          "id": "still-stuck",
+          "text": "Still stuck?",
+          "level": 4
+        }
+      ],
+      "tags": [
+        "dns",
+        "domains",
+        "nameservers"
+      ],
+      "category": {
+        "id": "kbc_dns",
+        "name": "DNS",
+        "url": "/help/dns"
+      },
+      "breadcrumbs": [
+        {
+          "id": "kbc_domains",
+          "name": "Domains",
+          "url": "/help/domains"
+        },
+        {
+          "id": "kbc_dns",
+          "name": "DNS",
+          "url": "/help/dns"
+        }
+      ],
+      "published_at": "2026-10-14T10:00:00Z",
+      "updated_at": "2026-11-20T09:30:00Z"
+    },
+    "related": [
+      {
+        "id": "kba_records",
+        "title": "Which DNS records do I need?",
+        "url": "/help/dns/dns-records",
+        "excerpt": "A, AAAA, CNAME, MX and TXT records, and when to use each.",
+        "category": {
+          "id": "kbc_dns",
+          "name": "DNS",
+          "url": "/help/dns"
+        },
+        "updated_at": "2026-11-12T08:00:00Z"
+      }
+    ]
+  }
+}

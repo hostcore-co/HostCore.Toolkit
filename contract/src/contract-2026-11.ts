@@ -269,6 +269,7 @@ d.define(
     signup: doc('The signup page.', t.string()),
     account: doc("The customer's account area.", t.string()),
     domains: doc('Empty when the store sells no domains.', t.string()),
+    kb: doc("The store's help centre. Empty when the store has no public help articles.", t.string()),
     terms: doc('Empty when the store has not set one.', t.string()),
     privacy: doc('Empty when the store has not set one.', t.string()),
   }),
@@ -305,6 +306,10 @@ d.define(
     ),
     domain_checkout: doc(
       'Where a visitor buys a domain they searched for: a GET of its url with the query parameters domain (the domain name), action (register or transfer) and years (a whole number of years, one of the terms the search result offers). Build the link with actionHref rather than by hand. Present exactly when domain_search is, so absent when the store sells no domains.',
+      optional(t.ref('Action')),
+    ),
+    kb_search: doc(
+      "Searches the store's help centre. Call it with searchKb(action, query) from the SDK, which returns a KbSearchOutcome, rather than requesting its url yourself: the platform may change what the endpoint takes and answers. Present on every page while the store has a help centre, so a header can offer search anywhere; absent otherwise.",
       optional(t.ref('Action')),
     ),
     checkout_customer: doc(
@@ -454,6 +459,223 @@ d.define(
     'On a store page the platform provides the search itself, so the request it sends and the answer it reads can change with the platform rather than with a template: searchDomains calls window.hc.searchDomains(query) when that is a function, which must resolve to a DomainSearchOutcome and never reject. Elsewhere, such as in hct dev, searchDomains requests actions.domain_search itself.',
   ].join(' '),
   t.union('status', { ok: 'DomainSearchSuccess', error: 'DomainSearchError' }),
+)
+
+// ─── Rich text ─────────────────────────────────────────────────────────────
+
+d.define(
+  'RichTextNodeType',
+  [
+    'is what a RichTextNode is. It is an open set: render the content of a node whose type you do not know without an element of its own, as RichText does.',
+    '"doc" is such a run of nodes: the root of a body, and what a contract that predates a type receives in its place.',
+  ].join(' '),
+  t.openEnum(
+    [
+      'doc',
+      'paragraph',
+      'heading',
+      'bullet_list',
+      'ordered_list',
+      'list_item',
+      'blockquote',
+      'code_block',
+      'horizontal_rule',
+      'image',
+      'callout',
+      'table',
+      'table_row',
+      'table_header',
+      'table_cell',
+      'text',
+      'hard_break',
+    ],
+    'doc',
+  ),
+)
+
+d.define(
+  'RichTextCalloutTone',
+  'is the colour of a callout: a note, a tip, a warning or a danger. It is an open set: render a tone you do not know as "info".',
+  t.openEnum(['info', 'success', 'warning', 'danger'], 'info'),
+)
+
+d.define(
+  'RichTextMarks',
+  'is how a run of text is styled. Nest its elements in one fixed order, the link outermost, so the same text always renders the same way.',
+  t.object({
+    bold: doc('Strong emphasis.', t.boolean()),
+    italic: doc('Emphasis.', t.boolean()),
+    underline: doc('Underlined.', t.boolean()),
+    strike: doc('Struck through.', t.boolean()),
+    code: doc('Inline code.', t.boolean()),
+    href: doc(
+      'Where the text links to, or empty when it is not a link: an https or http URL, a mailto: or tel: address, a path on the store (such as another help article), or a #fragment of the page. Give a link to another site rel="noopener noreferrer".',
+      t.string(),
+    ),
+  }),
+)
+
+d.define(
+  'RichTextNode',
+  [
+    'is one node of a rich text tree, such as a help article\'s body. The tree is made of blocks: paragraph; heading (level, id); bullet_list and ordered_list (start), each holding list_item nodes; blockquote; code_block (language), holding text; horizontal_rule; image (src, width, height, alt, caption); callout (tone); and table, holding table_row nodes, which hold table_header and table_cell nodes (colspan, rowspan).',
+    'Paragraphs, headings and code blocks hold the inline nodes text (text, marks) and hard_break; list items, blockquotes, callouts and table cells hold blocks.',
+    'A key the node\'s type does not use is absent. Render it with the SDK\'s RichText, which builds every element itself: no node carries HTML.',
+  ].join(' '),
+  t.object({
+    type: doc('What the node is.', t.ref('RichTextNodeType')),
+    content: doc('The nodes inside it, in order. Absent when there are none, as in an empty paragraph.', optional(t.array(t.ref('RichTextNode')))),
+    text: doc('On text: the text, never empty.', optional(t.string())),
+    marks: doc('On text: how it is styled. Absent when it is plain.', optional(t.ref('RichTextMarks'))),
+    level: doc("On heading: 2, 3 or 4. The page's own title is its h1.", optional(t.integer())),
+    id: doc("On heading: the id to give the heading element, the same as its entry in the article's toc, so a link to #id scrolls to it.", optional(t.string())),
+    start: doc('On ordered_list: the number of its first item, when that is not 1.', optional(t.integer())),
+    language: doc('On code_block: the language of the code, such as "bash". Absent when the store gave none.', optional(t.string())),
+    tone: doc('On callout: its colour.', optional(t.ref('RichTextCalloutTone'))),
+    src: doc('On image: the image URL.', optional(t.string())),
+    width: doc('On image: its width in pixels, to reserve its space before it loads.', optional(t.integer())),
+    height: doc('On image: its height in pixels.', optional(t.integer())),
+    alt: doc('On image: the text that describes it. Absent when the store wrote none.', optional(t.string())),
+    caption: doc('On image: a caption to show under it. Absent when there is none.', optional(t.string())),
+    colspan: doc('On table_header and table_cell: the columns it spans, when more than one.', optional(t.integer())),
+    rowspan: doc('On table_header and table_cell: the rows it spans, when more than one.', optional(t.integer())),
+  }),
+)
+
+// ─── Help centre ───────────────────────────────────────────────────────────
+
+d.define(
+  'KbHeading',
+  "is one heading of a help article, for its table of contents.",
+  t.object({
+    id: doc('The id of the heading element: link to it as #id.', t.goName('ID', t.string())),
+    text: doc("The heading's text.", t.string()),
+    level: doc('2, 3 or 4: nest the entries by it.', t.integer()),
+  }),
+)
+
+d.define(
+  'KbCategoryRef',
+  'is a link to a help centre category.',
+  t.object({
+    id: doc('A stable id, unique within the store.', t.goName('ID', t.string())),
+    name: doc('The display name.', t.string()),
+    url: doc("The category's page.", t.goName('URL', t.string())),
+  }),
+)
+
+d.define(
+  'KbCategoryCard',
+  'is a help centre category, as a page or a tile shows it. Only categories with at least one article in them or below them are shown.',
+  t.object({
+    id: doc('A stable id, unique within the store.', t.goName('ID', t.string())),
+    name: doc('The display name.', t.string()),
+    url: doc("The category's page.", t.goName('URL', t.string())),
+    description: doc('A short description. May be empty.', t.string()),
+    article_count: doc('The articles in it and in the categories inside it.', t.integer()),
+    subcategories: doc('The categories inside it, in display order. Empty when there are none.', t.array(t.ref('KbCategoryRef'))),
+  }),
+)
+
+d.define(
+  'KbArticleCard',
+  'is a help article, as a list or a search result shows it.',
+  t.object({
+    id: doc('A stable id, unique within the store.', t.goName('ID', t.string())),
+    title: doc('The title.', t.string()),
+    url: doc("The article's page.", t.goName('URL', t.string())),
+    excerpt: doc('A sentence or two about it, as plain text. May be empty.', t.string()),
+    category: doc('The category it is in.', t.ref('KbCategoryRef')),
+    updated_at: doc('When it last changed, as an RFC 3339 time.', t.string()),
+  }),
+)
+
+d.define(
+  'KbArticle',
+  'is a help article, whole.',
+  t.object({
+    id: doc('A stable id, unique within the store.', t.goName('ID', t.string())),
+    title: doc('The title: the page\'s h1.', t.string()),
+    url: doc("The article's page.", t.goName('URL', t.string())),
+    excerpt: doc('A sentence or two about it, as plain text. May be empty.', t.string()),
+    body: doc('The article, a node of type doc. Its images and links are ready to use: an image src is a URL, and a link to another article is its page.', t.ref('RichTextNode')),
+    toc: doc("The body's headings in order, for a table of contents. Empty when it has none.", t.goName('TOC', t.array(t.ref('KbHeading')))),
+    tags: doc('Words the store tagged it with. Empty when there are none.', t.array(t.string())),
+    category: doc('The category it is in.', t.ref('KbCategoryRef')),
+    breadcrumbs: doc('The categories it is in, from the top level down to its own.', t.array(t.ref('KbCategoryRef'))),
+    published_at: doc('When it was first published, as an RFC 3339 time.', t.string()),
+    updated_at: doc('When it last changed, as an RFC 3339 time.', t.string()),
+  }),
+)
+
+d.define(
+  'KbData',
+  "is the data of the help centre's front page, /help.",
+  t.object({
+    categories: doc('The top-level categories, in display order.', t.array(t.ref('KbCategoryCard'))),
+    featured: doc('The articles the store features, in display order. Empty when it features none.', t.array(t.ref('KbArticleCard'))),
+  }),
+)
+
+d.define(
+  'KbCategoryData',
+  "is the data of a help centre category's page, /help/{category}.",
+  t.object({
+    category: doc('The category the page is for.', t.ref('KbCategoryCard')),
+    breadcrumbs: doc('The categories above it, from the top level down. Empty for a top-level category.', t.array(t.ref('KbCategoryRef'))),
+    subcategories: doc('The categories inside it, in display order. Empty when there are none.', t.array(t.ref('KbCategoryCard'))),
+    articles: doc('The articles in it, in display order. Empty when all its articles are in its subcategories.', t.array(t.ref('KbArticleCard'))),
+  }),
+)
+
+d.define(
+  'KbArticleData',
+  "is the data of a help article's page, /help/{category}/{article}.",
+  t.object({
+    article: doc('The article the page is for.', t.ref('KbArticle')),
+    related: doc('Up to five other articles of the same category, in display order. Empty when there are none.', t.array(t.ref('KbArticleCard'))),
+  }),
+)
+
+// ─── Help centre search ────────────────────────────────────────────────────
+
+d.define(
+  'KbSearchRequest',
+  'is what a help centre search asks for. searchKb sends it; a template does not build it.',
+  t.object({
+    query: doc('What the visitor typed.', t.string()),
+  }),
+)
+
+d.define(
+  'KbSearchSuccess',
+  'is a help centre search that answered.',
+  t.object({
+    status: doc('Always "ok".', t.literal('ok')),
+    results: doc('The articles found, best match first. Empty when nothing matched.', t.array(t.ref('KbArticleCard'))),
+  }),
+)
+
+d.define(
+  'KbSearchError',
+  'is a help centre search that did not answer with results.',
+  t.object({
+    status: doc('Always "error".', t.literal('error')),
+    code: doc(
+      'Why: "invalid_query" for a query the platform cannot search, "rate_limited" when the visitor searched too often, "unavailable" when the store has no help centre, "failed" for anything else. An open set: treat a code you do not know as "failed".',
+      t.openEnum(['invalid_query', 'rate_limited', 'unavailable', 'failed'], 'failed'),
+    ),
+    message: doc('A sentence a visitor can read, in English.', t.string()),
+  }),
+)
+
+d.define(
+  'KbSearchOutcome',
+  [
+    'is what searchKb(action, query) resolves to: a KbSearchSuccess or a KbSearchError, told apart by status. It never rejects.',
+    'On a store page the platform provides the search itself: searchKb calls window.hc.searchKb(query) when that is a function, which must resolve to a KbSearchOutcome and never reject. Elsewhere, such as in hct dev, searchKb requests actions.kb_search itself.',
+  ].join(' '),
+  t.union('status', { ok: 'KbSearchSuccess', error: 'KbSearchError' }),
 )
 
 // ─── Checkout pages ────────────────────────────────────────────────────────
@@ -904,6 +1126,9 @@ export const contract202611: Contract = {
     'catalog.group': 'CatalogGroupData',
     'catalog.service': 'CatalogServiceData',
     domains: 'DomainsData',
+    kb: 'KbData',
+    'kb.category': 'KbCategoryData',
+    'kb.article': 'KbArticleData',
     'not-found': 'NotFoundData',
     'checkout.plan': 'CheckoutPlanData',
     'checkout.domains': 'CheckoutDomainsData',
@@ -911,5 +1136,5 @@ export const contract202611: Contract = {
     'checkout.cancel': 'CheckoutCancelData',
   },
   envelope: 'PageEnvelope',
-  inputs: ['DomainSearchRequest', 'BillingAddress', 'DomainContact', 'DomainConfig', 'CheckoutItem', 'CheckoutQuoteRequest', 'CheckoutStartRequest', 'DomainDraft'],
+  inputs: ['DomainSearchRequest', 'KbSearchRequest', 'BillingAddress', 'DomainContact', 'DomainConfig', 'CheckoutItem', 'CheckoutQuoteRequest', 'CheckoutStartRequest', 'DomainDraft'],
 }

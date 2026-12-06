@@ -75,6 +75,7 @@
       "signup": "/signup",
       "account": "/dashboard",
       "domains": "/domains",
+      "kb": "/help",
       "terms": "https://acme.test/legal/terms",
       "privacy": "https://acme.test/legal/privacy"
     }
@@ -92,6 +93,10 @@
     "domain_checkout": {
       "method": "GET",
       "url": "/checkout/domains"
+    },
+    "kb_search": {
+      "method": "POST",
+      "url": "/api/v1/public/kb/search"
     }
   },
   "data": {

@@ -13,6 +13,7 @@ fixtures/1/*.json        the same payloads downgraded to contract "1" (generated
 fixtures/links.json      the cases of the link rule (generated)
 fixtures/tokens.json     the cases of the colour rule (generated)
 fixtures/domain-search.json  domain search answers and their outcomes (generated)
+fixtures/kb-search.json  help centre search answers and their outcomes (generated)
 fixtures/checkout-calls.json checkout call answers and their outcomes (generated)
 baselines/<version>.json what a template can observe of each version, frozen (hct contract accept)
 dist/                    generated, committed; copy these files, do not edit them
@@ -135,6 +136,37 @@ shape, becomes the error `failed`). Without it, `searchDomains` posts
 `{ name, status, body, outcome }`: an HTTP status and body the endpoint
 answers, and the outcome a page's implementation must give for it.
 
+## Help centre
+
+The help centre pages, `kb` (`/help`), `kb.category` (`/help/{category}`)
+and `kb.article` (`/help/{category}/{article}`), are served only to
+`"2026-11"` templates; a format-1 template's store renders them with the
+built-in default. `nav.links.kb` is `/help` while the store has a help
+centre and `""` otherwise; the platform answers the pages with not-found
+then.
+
+**Rich text.** `KbArticle.body` is a `RichTextNode` of type `doc`: a tree
+of block and inline nodes, each with only the keys its type uses
+(`src/contract-2026-11.ts` lists them). It never carries HTML, and every
+link and image in it is ready to use. The node `type` is an open enum: a
+node of a type a renderer does not know is rendered as its content, with
+no element of its own; `doc` is such a node, and is what a contract that
+predates a type receives in its place. A text node's `marks` is an object
+of flags and an `href`, so a mark added later is a new field.
+
+**Search.** `actions.kb_search` is present on every page while the store
+has a help centre. The SDK's `searchKb(action, query)` resolves to a
+`KbSearchOutcome`: a `KbSearchSuccess` (`{ status: "ok", results:
+KbArticleCard[] }`) or a `KbSearchError` (`{ status: "error", code,
+message }`, `code` an open set of `invalid_query`, `rate_limited`,
+`unavailable`, `failed`), and never rejects. As with domain search, a
+store page may provide `window.hc.searchKb(query)`, which `searchKb` uses
+in place of a request of its own; otherwise it posts `{ "query": … }` to
+the action's url and reads the answer as `src/kb-search.ts` describes. A
+result whose url is not a path on the store is left out.
+`fixtures/kb-search.json` (generated from `src/kb-search-cases.ts`, each
+case checked) lists `{ name, status, body, outcome }`.
+
 ## Checkout calls
 
 A checkout page (registry tier `checkout`) is rendered with nothing about the
@@ -197,6 +229,7 @@ exactly these; `src/settings.ts` has their labels, limits and defaults.
 | `features.cards` | object-list `{ title (160), description (600) }`, at most 12 |
 | `faq.title`, `faq.subtitle` | text (160 / 600 characters) |
 | `faq.items` | object-list `{ question (600), answer (2000) }`, at most 24 |
+| `kb.title`, `kb.subtitle` | text (160 / 600 characters): the heading of the help centre |
 
 A setting entry is `{ id, type, label?, description?, max?, href_max?, min?,
 step?, of?, item_max?, fields?, options?, default? }` with type one of `text`,

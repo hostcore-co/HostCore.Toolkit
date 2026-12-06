@@ -1,0 +1,219 @@
+{
+  "contract": "2026-11",
+  "page": {
+    "id": "kb",
+    "params": {}
+  },
+  "redirect": null,
+  "meta": {
+    "title": "Help — Acme Hosting",
+    "description": "Search our guides or browse them by topic.",
+    "og_image": "",
+    "no_index": false
+  },
+  "store": {
+    "name": "Acme Hosting",
+    "domain": "acme.test",
+    "logo_url": "https://cdn.example.com/acme/logo.svg",
+    "favicon_url": "https://cdn.example.com/acme/favicon.ico",
+    "locale": "en",
+    "currency": "USD",
+    "business": {
+      "address_line1": "1 Example Street",
+      "address_line2": "Suite 2",
+      "city": "Springfield",
+      "state": "OR",
+      "country": "US",
+      "postal_code": "97403",
+      "business_number": "EX-1234567",
+      "tax_number": "EX-TAX-0001",
+      "phone_number": "+1 555 0100",
+      "billing_email": "billing@acme.test"
+    },
+    "theme": {
+      "background": "#141517",
+      "surface": "#111214",
+      "surface_raised": "#191A1C",
+      "border": "#27282A",
+      "text": "#FFFFFF",
+      "text_muted": "#A2A3A7",
+      "accent": "#34D0FF",
+      "accent_strong": "#1F9DFF"
+    },
+    "root_redirect_url": "",
+    "login_image_url": "https://cdn.example.com/acme/login.jpg",
+    "signup_image_url": ""
+  },
+  "nav": {
+    "groups": [
+      {
+        "id": "grp_games",
+        "name": "Game Servers",
+        "slug": "games",
+        "url": "/games",
+        "description": "Low-latency servers for the games you play.",
+        "image": "https://cdn.example.com/acme/games.jpg",
+        "marketing": {
+          "title": "Game servers",
+          "description": "Your own server, online in minutes.",
+          "features": [
+            {
+              "icon": "bolt",
+              "text": "Instant setup"
+            },
+            {
+              "icon": "shield",
+              "text": "DDoS protection"
+            }
+          ]
+        }
+      },
+      {
+        "id": "grp_web",
+        "name": "Web Hosting & Email",
+        "slug": "web",
+        "url": "/web",
+        "description": "Sites, mail and databases.",
+        "image": "",
+        "marketing": {
+          "title": "",
+          "description": "",
+          "features": []
+        }
+      }
+    ],
+    "links": {
+      "home": "/",
+      "login": "/login",
+      "signup": "/signup",
+      "account": "/dashboard",
+      "domains": "/domains",
+      "kb": "/help",
+      "terms": "https://acme.test/legal/terms",
+      "privacy": "https://acme.test/legal/privacy"
+    }
+  },
+  "settings": {
+    "hero.title": "Servers that just work",
+    "hero.subtitle": "Game servers and hosting from Acme.",
+    "hero.highlights": [
+      "Online in minutes",
+      "Backups included"
+    ],
+    "hero.primary_cta": {
+      "label": "See plans",
+      "href": "/games"
+    },
+    "hero.secondary_cta": {
+      "label": "Search domains",
+      "href": "/domains"
+    },
+    "categories.title": "What we host",
+    "categories.subtitle": "Pick a category.",
+    "features.title": "Why Acme",
+    "features.subtitle": "",
+    "features.cards": [
+      {
+        "title": "Fast",
+        "description": "NVMe everywhere."
+      }
+    ],
+    "faq.title": "Questions",
+    "faq.subtitle": "Answers to common ones.",
+    "faq.items": [
+      {
+        "question": "Can I upgrade?",
+        "answer": "Yes, at any time."
+      }
+    ],
+    "kb.title": "How can we help?",
+    "kb.subtitle": "Search our guides or browse them by topic.",
+    "acme.banner_color": "#ff8800"
+  },
+  "actions": {
+    "domain_search": {
+      "method": "POST",
+      "url": "/api/v1/public/domains/search"
+    },
+    "domain_checkout": {
+      "method": "GET",
+      "url": "/checkout/domains"
+    },
+    "kb_search": {
+      "method": "POST",
+      "url": "/api/v1/public/kb/search"
+    }
+  },
+  "data": {
+    "categories": [
+      {
+        "id": "kbc_started",
+        "name": "Getting started",
+        "url": "/help/getting-started",
+        "description": "Order, set up and sign in to your first service.",
+        "article_count": 2,
+        "subcategories": []
+      },
+      {
+        "id": "kbc_domains",
+        "name": "Domains",
+        "url": "/help/domains",
+        "description": "Register, transfer and renew domain names.",
+        "article_count": 4,
+        "subcategories": [
+          {
+            "id": "kbc_dns",
+            "name": "DNS",
+            "url": "/help/dns"
+          }
+        ]
+      },
+      {
+        "id": "kbc_billing",
+        "name": "Billing",
+        "url": "/help/billing",
+        "description": "Invoices, payment methods and refunds.",
+        "article_count": 2,
+        "subcategories": []
+      }
+    ],
+    "featured": [
+      {
+        "id": "kba_first",
+        "title": "Set up your first server",
+        "url": "/help/getting-started/first-server",
+        "excerpt": "Order a plan, wait for the welcome email and sign in to your control panel.",
+        "category": {
+          "id": "kbc_started",
+          "name": "Getting started",
+          "url": "/help/getting-started"
+        },
+        "updated_at": "2026-11-01T12:00:00Z"
+      },
+      {
+        "id": "kba_point",
+        "title": "Point your domain at your server",
+        "url": "/help/dns/point-your-domain",
+        "excerpt": "Set two DNS records at your registrar, then wait for them to reach the rest of the internet.",
+        "category": {
+          "id": "kbc_dns",
+          "name": "DNS",
+          "url": "/help/dns"
+        },
+        "updated_at": "2026-11-20T09:30:00Z"
+      },
+      {
+        "id": "kba_bank",
+        "title": "Pay an invoice by bank transfer",
+        "url": "/help/billing/bank-transfer",
+        "excerpt": "Quote the payment reference exactly so the payment is matched to your invoice.",
+        "category": {
+          "id": "kbc_billing",
+          "name": "Billing",
+          "url": "/help/billing"
+        },
+        "updated_at": "2026-11-05T11:20:00Z"
+      }
+    ]
+  }
+}

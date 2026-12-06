@@ -58,6 +58,10 @@
           "type": "Action",
           "optional": true
         },
+        "kb_search": {
+          "type": "Action",
+          "optional": true
+        },
         "session_refresh": {
           "type": "Action",
           "optional": true
@@ -1099,6 +1103,244 @@
         }
       }
     },
+    "KbArticle": {
+      "kind": "object",
+      "fields": {
+        "body": {
+          "type": "RichTextNode",
+          "optional": false
+        },
+        "breadcrumbs": {
+          "type": "KbCategoryRef[]",
+          "optional": false
+        },
+        "category": {
+          "type": "KbCategoryRef",
+          "optional": false
+        },
+        "excerpt": {
+          "type": "string",
+          "optional": false
+        },
+        "id": {
+          "type": "string",
+          "optional": false
+        },
+        "published_at": {
+          "type": "string",
+          "optional": false
+        },
+        "tags": {
+          "type": "string[]",
+          "optional": false
+        },
+        "title": {
+          "type": "string",
+          "optional": false
+        },
+        "toc": {
+          "type": "KbHeading[]",
+          "optional": false
+        },
+        "updated_at": {
+          "type": "string",
+          "optional": false
+        },
+        "url": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbArticleCard": {
+      "kind": "object",
+      "fields": {
+        "category": {
+          "type": "KbCategoryRef",
+          "optional": false
+        },
+        "excerpt": {
+          "type": "string",
+          "optional": false
+        },
+        "id": {
+          "type": "string",
+          "optional": false
+        },
+        "title": {
+          "type": "string",
+          "optional": false
+        },
+        "updated_at": {
+          "type": "string",
+          "optional": false
+        },
+        "url": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbArticleData": {
+      "kind": "object",
+      "fields": {
+        "article": {
+          "type": "KbArticle",
+          "optional": false
+        },
+        "related": {
+          "type": "KbArticleCard[]",
+          "optional": false
+        }
+      }
+    },
+    "KbCategoryCard": {
+      "kind": "object",
+      "fields": {
+        "article_count": {
+          "type": "integer",
+          "optional": false
+        },
+        "description": {
+          "type": "string",
+          "optional": false
+        },
+        "id": {
+          "type": "string",
+          "optional": false
+        },
+        "name": {
+          "type": "string",
+          "optional": false
+        },
+        "subcategories": {
+          "type": "KbCategoryRef[]",
+          "optional": false
+        },
+        "url": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbCategoryData": {
+      "kind": "object",
+      "fields": {
+        "articles": {
+          "type": "KbArticleCard[]",
+          "optional": false
+        },
+        "breadcrumbs": {
+          "type": "KbCategoryRef[]",
+          "optional": false
+        },
+        "category": {
+          "type": "KbCategoryCard",
+          "optional": false
+        },
+        "subcategories": {
+          "type": "KbCategoryCard[]",
+          "optional": false
+        }
+      }
+    },
+    "KbCategoryRef": {
+      "kind": "object",
+      "fields": {
+        "id": {
+          "type": "string",
+          "optional": false
+        },
+        "name": {
+          "type": "string",
+          "optional": false
+        },
+        "url": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbData": {
+      "kind": "object",
+      "fields": {
+        "categories": {
+          "type": "KbCategoryCard[]",
+          "optional": false
+        },
+        "featured": {
+          "type": "KbArticleCard[]",
+          "optional": false
+        }
+      }
+    },
+    "KbHeading": {
+      "kind": "object",
+      "fields": {
+        "id": {
+          "type": "string",
+          "optional": false
+        },
+        "level": {
+          "type": "integer",
+          "optional": false
+        },
+        "text": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbSearchError": {
+      "kind": "object",
+      "fields": {
+        "code": {
+          "type": "enum",
+          "optional": false,
+          "values": [
+            "invalid_query",
+            "rate_limited",
+            "unavailable",
+            "failed"
+          ],
+          "open": true
+        },
+        "message": {
+          "type": "string",
+          "optional": false
+        },
+        "status": {
+          "type": "\"error\"",
+          "optional": false
+        }
+      }
+    },
+    "KbSearchOutcome": {
+      "kind": "union(status: ok=KbSearchSuccess, error=KbSearchError)"
+    },
+    "KbSearchRequest": {
+      "kind": "object",
+      "input": true,
+      "fields": {
+        "query": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "KbSearchSuccess": {
+      "kind": "object",
+      "fields": {
+        "results": {
+          "type": "KbArticleCard[]",
+          "optional": false
+        },
+        "status": {
+          "type": "\"ok\"",
+          "optional": false
+        }
+      }
+    },
     "Marketing": {
       "kind": "object",
       "fields": {
@@ -1171,6 +1413,10 @@
           "optional": false
         },
         "home": {
+          "type": "string",
+          "optional": false
+        },
+        "kb": {
           "type": "string",
           "optional": false
         },
@@ -1492,6 +1738,137 @@
         }
       }
     },
+    "RichTextCalloutTone": {
+      "kind": "enum",
+      "values": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "open": true
+    },
+    "RichTextMarks": {
+      "kind": "object",
+      "fields": {
+        "bold": {
+          "type": "boolean",
+          "optional": false
+        },
+        "code": {
+          "type": "boolean",
+          "optional": false
+        },
+        "href": {
+          "type": "string",
+          "optional": false
+        },
+        "italic": {
+          "type": "boolean",
+          "optional": false
+        },
+        "strike": {
+          "type": "boolean",
+          "optional": false
+        },
+        "underline": {
+          "type": "boolean",
+          "optional": false
+        }
+      }
+    },
+    "RichTextNode": {
+      "kind": "object",
+      "fields": {
+        "alt": {
+          "type": "string",
+          "optional": true
+        },
+        "caption": {
+          "type": "string",
+          "optional": true
+        },
+        "colspan": {
+          "type": "integer",
+          "optional": true
+        },
+        "content": {
+          "type": "RichTextNode[]",
+          "optional": true
+        },
+        "height": {
+          "type": "integer",
+          "optional": true
+        },
+        "id": {
+          "type": "string",
+          "optional": true
+        },
+        "language": {
+          "type": "string",
+          "optional": true
+        },
+        "level": {
+          "type": "integer",
+          "optional": true
+        },
+        "marks": {
+          "type": "RichTextMarks",
+          "optional": true
+        },
+        "rowspan": {
+          "type": "integer",
+          "optional": true
+        },
+        "src": {
+          "type": "string",
+          "optional": true
+        },
+        "start": {
+          "type": "integer",
+          "optional": true
+        },
+        "text": {
+          "type": "string",
+          "optional": true
+        },
+        "tone": {
+          "type": "RichTextCalloutTone",
+          "optional": true
+        },
+        "type": {
+          "type": "RichTextNodeType",
+          "optional": false
+        },
+        "width": {
+          "type": "integer",
+          "optional": true
+        }
+      }
+    },
+    "RichTextNodeType": {
+      "kind": "enum",
+      "values": [
+        "doc",
+        "paragraph",
+        "heading",
+        "bullet_list",
+        "ordered_list",
+        "list_item",
+        "blockquote",
+        "code_block",
+        "horizontal_rule",
+        "image",
+        "callout",
+        "table",
+        "table_row",
+        "table_header",
+        "table_cell",
+        "text",
+        "hard_break"
+      ],
+      "open": true
+    },
     "Service": {
       "kind": "object",
       "fields": {
@@ -1702,6 +2079,9 @@
     "checkout.success": "CheckoutSuccessData",
     "domains": "DomainsData",
     "home": "HomeData",
+    "kb": "KbData",
+    "kb.article": "KbArticleData",
+    "kb.category": "KbCategoryData",
     "not-found": "NotFoundData"
   },
   "registry": {
@@ -1853,6 +2233,39 @@
       "path": "/",
       "paths": [
         "/"
+      ],
+      "fallback": null,
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "requires": null
+    },
+    "kb": {
+      "path": "/help",
+      "paths": [
+        "/help"
+      ],
+      "fallback": null,
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "requires": null
+    },
+    "kb.article": {
+      "path": "/help/{category}/{article}",
+      "paths": [
+        "/help/{category}/{article}"
+      ],
+      "fallback": null,
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "requires": null
+    },
+    "kb.category": {
+      "path": "/help/{category}",
+      "paths": [
+        "/help/{category}"
       ],
       "fallback": null,
       "prefix": false,
@@ -2037,6 +2450,14 @@
       "max": 600
     },
     "hero.title": {
+      "type": "text",
+      "max": 160
+    },
+    "kb.subtitle": {
+      "type": "text",
+      "max": 600
+    },
+    "kb.title": {
       "type": "text",
       "max": 160
     }

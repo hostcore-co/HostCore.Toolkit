@@ -25,6 +25,8 @@ describe('settings', () => {
       'faq.title',
       'faq.subtitle',
       'faq.items',
+      'kb.title',
+      'kb.subtitle',
     ])
   })
 
@@ -240,8 +242,8 @@ describe('standard setting limits', () => {
   const field = (id: string, f: string) => byId(id).fields!.find((x) => x.id === f)!
 
   it('limit short text to 160 characters and long text, including an FAQ question, to 600', () => {
-    for (const id of ['hero.title', 'categories.title', 'features.title', 'faq.title']) expect(byId(id).max).toBe(160)
-    for (const id of ['hero.subtitle', 'categories.subtitle', 'features.subtitle', 'faq.subtitle']) expect(byId(id).max).toBe(600)
+    for (const id of ['hero.title', 'categories.title', 'features.title', 'faq.title', 'kb.title']) expect(byId(id).max).toBe(160)
+    for (const id of ['hero.subtitle', 'categories.subtitle', 'features.subtitle', 'faq.subtitle', 'kb.subtitle']) expect(byId(id).max).toBe(600)
     expect(field('features.cards', 'title').max).toBe(160)
     expect(field('features.cards', 'description').max).toBe(600)
     expect(field('faq.items', 'question').max).toBe(600)

@@ -371,7 +371,7 @@ export default function Home() { const nav = useNav(); return <Link href={nav.li
       ['src/pages/home.tsx', 'missing-default-export'],
       ['src/islands/Plan_Picker.tsx', 'invalid-island-name'],
     ])
-    expect(found[1]!.message).toContain('home.tsx, domains.tsx, catalog.group.tsx, catalog.service.tsx, not-found.tsx')
+    expect(found[1]!.message).toContain('home.tsx, domains.tsx, catalog.group.tsx, catalog.service.tsx, kb.tsx, kb.category.tsx, kb.article.tsx, not-found.tsx')
   })
 
   it('needs a layout with pages, and pages with a layout', async () => {

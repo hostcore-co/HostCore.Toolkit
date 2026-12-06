@@ -88,6 +88,7 @@
       "signup": "/signup",
       "account": "/dashboard",
       "domains": "/domains",
+      "kb": "/help",
       "terms": "https://acme.test/legal/terms",
       "privacy": "https://acme.test/legal/privacy"
     }
@@ -125,6 +126,8 @@
         "answer": "Yes, at any time."
       }
     ],
+    "kb.title": "How can we help?",
+    "kb.subtitle": "Search our guides or browse them by topic.",
     "acme.banner_color": "#ff8800"
   },
   "actions": {
@@ -135,6 +138,10 @@
     "domain_checkout": {
       "method": "GET",
       "url": "/checkout/domains"
+    },
+    "kb_search": {
+      "method": "POST",
+      "url": "/api/v1/public/kb/search"
     }
   },
   "data": {

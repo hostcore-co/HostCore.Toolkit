@@ -405,6 +405,8 @@ export interface NavLinks {
   account: string
   /** Empty when the store sells no domains. */
   domains: string
+  /** The store's help centre. Empty when the store has no public help articles. */
+  kb: string
   /** Empty when the store has not set one. */
   terms: string
   /** Empty when the store has not set one. */
@@ -450,6 +452,14 @@ export interface Actions {
    * exactly when domain_search is, so absent when the store sells no domains.
    */
   domain_checkout?: Action
+  /**
+   * Searches the store's help centre. Call it with searchKb(action, query)
+   * from the SDK, which returns a KbSearchOutcome, rather than requesting its
+   * url yourself: the platform may change what the endpoint takes and answers.
+   * Present on every page while the store has a help centre, so a header can
+   * offer search anywhere; absent otherwise.
+   */
+  kb_search?: Action
   /**
    * On checkout pages: the signed-in customer. A GET reads them; a PATCH saves
    * their billing address. Use the SDK's checkout calls, never the endpoint
@@ -657,6 +667,291 @@ export interface DomainSearchError {
  * actions.domain_search itself.
  */
 export type DomainSearchOutcome = DomainSearchSuccess | DomainSearchError
+
+/**
+ * RichTextNodeType is what a RichTextNode is. It is an open set: render the
+ * content of a node whose type you do not know without an element of its own,
+ * as RichText does. "doc" is such a run of nodes: the root of a body, and what
+ * a contract that predates a type receives in its place.
+ */
+export type RichTextNodeType = 'doc' | 'paragraph' | 'heading' | 'bullet_list' | 'ordered_list' | 'list_item' | 'blockquote' | 'code_block' | 'horizontal_rule' | 'image' | 'callout' | 'table' | 'table_row' | 'table_header' | 'table_cell' | 'text' | 'hard_break' | (string & {})
+
+export const RichTextNodeTypeValues = ['doc', 'paragraph', 'heading', 'bullet_list', 'ordered_list', 'list_item', 'blockquote', 'code_block', 'horizontal_rule', 'image', 'callout', 'table', 'table_row', 'table_header', 'table_cell', 'text', 'hard_break'] as const
+
+/**
+ * RichTextNodeTypeFallback is what a contract that does not know a
+ * RichTextNodeType value receives in its place.
+ */
+export const RichTextNodeTypeFallback = 'doc'
+
+/**
+ * RichTextCalloutTone is the colour of a callout: a note, a tip, a warning or
+ * a danger. It is an open set: render a tone you do not know as "info".
+ */
+export type RichTextCalloutTone = 'info' | 'success' | 'warning' | 'danger' | (string & {})
+
+export const RichTextCalloutToneValues = ['info', 'success', 'warning', 'danger'] as const
+
+/**
+ * RichTextCalloutToneFallback is what a contract that does not know a
+ * RichTextCalloutTone value receives in its place.
+ */
+export const RichTextCalloutToneFallback = 'info'
+
+/**
+ * RichTextMarks is how a run of text is styled. Nest its elements in one fixed
+ * order, the link outermost, so the same text always renders the same way.
+ */
+export interface RichTextMarks {
+  /** Strong emphasis. */
+  bold: boolean
+  /** Emphasis. */
+  italic: boolean
+  /** Underlined. */
+  underline: boolean
+  /** Struck through. */
+  strike: boolean
+  /** Inline code. */
+  code: boolean
+  /**
+   * Where the text links to, or empty when it is not a link: an https or http
+   * URL, a mailto: or tel: address, a path on the store (such as another help
+   * article), or a #fragment of the page. Give a link to another site
+   * rel="noopener noreferrer".
+   */
+  href: string
+}
+
+/**
+ * RichTextNode is one node of a rich text tree, such as a help article's body.
+ * The tree is made of blocks: paragraph; heading (level, id); bullet_list and
+ * ordered_list (start), each holding list_item nodes; blockquote; code_block
+ * (language), holding text; horizontal_rule; image (src, width, height, alt,
+ * caption); callout (tone); and table, holding table_row nodes, which hold
+ * table_header and table_cell nodes (colspan, rowspan). Paragraphs, headings
+ * and code blocks hold the inline nodes text (text, marks) and hard_break;
+ * list items, blockquotes, callouts and table cells hold blocks. A key the
+ * node's type does not use is absent. Render it with the SDK's RichText, which
+ * builds every element itself: no node carries HTML.
+ */
+export interface RichTextNode {
+  /** What the node is. */
+  type: RichTextNodeType
+  /**
+   * The nodes inside it, in order. Absent when there are none, as in an empty
+   * paragraph.
+   */
+  content?: RichTextNode[]
+  /** On text: the text, never empty. */
+  text?: string
+  /** On text: how it is styled. Absent when it is plain. */
+  marks?: RichTextMarks
+  /** On heading: 2, 3 or 4. The page's own title is its h1. */
+  level?: number
+  /**
+   * On heading: the id to give the heading element, the same as its entry in
+   * the article's toc, so a link to #id scrolls to it.
+   */
+  id?: string
+  /** On ordered_list: the number of its first item, when that is not 1. */
+  start?: number
+  /**
+   * On code_block: the language of the code, such as "bash". Absent when the
+   * store gave none.
+   */
+  language?: string
+  /** On callout: its colour. */
+  tone?: RichTextCalloutTone
+  /** On image: the image URL. */
+  src?: string
+  /** On image: its width in pixels, to reserve its space before it loads. */
+  width?: number
+  /** On image: its height in pixels. */
+  height?: number
+  /** On image: the text that describes it. Absent when the store wrote none. */
+  alt?: string
+  /** On image: a caption to show under it. Absent when there is none. */
+  caption?: string
+  /** On table_header and table_cell: the columns it spans, when more than one. */
+  colspan?: number
+  /** On table_header and table_cell: the rows it spans, when more than one. */
+  rowspan?: number
+}
+
+/** KbHeading is one heading of a help article, for its table of contents. */
+export interface KbHeading {
+  /** The id of the heading element: link to it as #id. */
+  id: string
+  /** The heading's text. */
+  text: string
+  /** 2, 3 or 4: nest the entries by it. */
+  level: number
+}
+
+/** KbCategoryRef is a link to a help centre category. */
+export interface KbCategoryRef {
+  /** A stable id, unique within the store. */
+  id: string
+  /** The display name. */
+  name: string
+  /** The category's page. */
+  url: string
+}
+
+/**
+ * KbCategoryCard is a help centre category, as a page or a tile shows it. Only
+ * categories with at least one article in them or below them are shown.
+ */
+export interface KbCategoryCard {
+  /** A stable id, unique within the store. */
+  id: string
+  /** The display name. */
+  name: string
+  /** The category's page. */
+  url: string
+  /** A short description. May be empty. */
+  description: string
+  /** The articles in it and in the categories inside it. */
+  article_count: number
+  /** The categories inside it, in display order. Empty when there are none. */
+  subcategories: KbCategoryRef[]
+}
+
+/** KbArticleCard is a help article, as a list or a search result shows it. */
+export interface KbArticleCard {
+  /** A stable id, unique within the store. */
+  id: string
+  /** The title. */
+  title: string
+  /** The article's page. */
+  url: string
+  /** A sentence or two about it, as plain text. May be empty. */
+  excerpt: string
+  /** The category it is in. */
+  category: KbCategoryRef
+  /** When it last changed, as an RFC 3339 time. */
+  updated_at: string
+}
+
+/** KbArticle is a help article, whole. */
+export interface KbArticle {
+  /** A stable id, unique within the store. */
+  id: string
+  /** The title: the page's h1. */
+  title: string
+  /** The article's page. */
+  url: string
+  /** A sentence or two about it, as plain text. May be empty. */
+  excerpt: string
+  /**
+   * The article, a node of type doc. Its images and links are ready to use: an
+   * image src is a URL, and a link to another article is its page.
+   */
+  body: RichTextNode
+  /**
+   * The body's headings in order, for a table of contents. Empty when it has
+   * none.
+   */
+  toc: KbHeading[]
+  /** Words the store tagged it with. Empty when there are none. */
+  tags: string[]
+  /** The category it is in. */
+  category: KbCategoryRef
+  /** The categories it is in, from the top level down to its own. */
+  breadcrumbs: KbCategoryRef[]
+  /** When it was first published, as an RFC 3339 time. */
+  published_at: string
+  /** When it last changed, as an RFC 3339 time. */
+  updated_at: string
+}
+
+/** KbData is the data of the help centre's front page, /help. */
+export interface KbData {
+  /** The top-level categories, in display order. */
+  categories: KbCategoryCard[]
+  /**
+   * The articles the store features, in display order. Empty when it features
+   * none.
+   */
+  featured: KbArticleCard[]
+}
+
+/**
+ * KbCategoryData is the data of a help centre category's page,
+ * /help/{category}.
+ */
+export interface KbCategoryData {
+  /** The category the page is for. */
+  category: KbCategoryCard
+  /**
+   * The categories above it, from the top level down. Empty for a top-level
+   * category.
+   */
+  breadcrumbs: KbCategoryRef[]
+  /** The categories inside it, in display order. Empty when there are none. */
+  subcategories: KbCategoryCard[]
+  /**
+   * The articles in it, in display order. Empty when all its articles are in
+   * its subcategories.
+   */
+  articles: KbArticleCard[]
+}
+
+/**
+ * KbArticleData is the data of a help article's page,
+ * /help/{category}/{article}.
+ */
+export interface KbArticleData {
+  /** The article the page is for. */
+  article: KbArticle
+  /**
+   * Up to five other articles of the same category, in display order. Empty
+   * when there are none.
+   */
+  related: KbArticleCard[]
+}
+
+/**
+ * KbSearchRequest is what a help centre search asks for. searchKb sends it; a
+ * template does not build it.
+ */
+export interface KbSearchRequest {
+  /** What the visitor typed. */
+  query: string
+}
+
+/** KbSearchSuccess is a help centre search that answered. */
+export interface KbSearchSuccess {
+  /** Always "ok". */
+  status: 'ok'
+  /** The articles found, best match first. Empty when nothing matched. */
+  results: KbArticleCard[]
+}
+
+/** KbSearchError is a help centre search that did not answer with results. */
+export interface KbSearchError {
+  /** Always "error". */
+  status: 'error'
+  /**
+   * Why: "invalid_query" for a query the platform cannot search,
+   * "rate_limited" when the visitor searched too often, "unavailable" when the
+   * store has no help centre, "failed" for anything else. An open set: treat a
+   * code you do not know as "failed".
+   */
+  code: 'invalid_query' | 'rate_limited' | 'unavailable' | 'failed' | (string & {})
+  /** A sentence a visitor can read, in English. */
+  message: string
+}
+
+/**
+ * KbSearchOutcome is what searchKb(action, query) resolves to: a
+ * KbSearchSuccess or a KbSearchError, told apart by status. It never rejects.
+ * On a store page the platform provides the search itself: searchKb calls
+ * window.hc.searchKb(query) when that is a function, which must resolve to a
+ * KbSearchOutcome and never reject. Elsewhere, such as in hct dev, searchKb
+ * requests actions.kb_search itself.
+ */
+export type KbSearchOutcome = KbSearchSuccess | KbSearchError
 
 /**
  * Money is an amount of money that is not a price per billing cycle, such as a
@@ -1288,6 +1583,9 @@ export interface PageDataMap {
   'catalog.group': CatalogGroupData
   'catalog.service': CatalogServiceData
   domains: DomainsData
+  kb: KbData
+  'kb.category': KbCategoryData
+  'kb.article': KbArticleData
   'not-found': NotFoundData
   'checkout.plan': CheckoutPlanData
   'checkout.domains': CheckoutDomainsData

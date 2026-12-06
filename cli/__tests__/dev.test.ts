@@ -186,6 +186,9 @@ describe('hct dev', () => {
     const search = (await call('POST', '/api/v1/public/domains/search', { query: 'acme' })).body.data[0].attributes
     expect(search.results.map((r: { domain: string; available: boolean }) => [r.domain, r.available])).toEqual([['acme.example', true], ['acme.test', true]])
     expect((await call('POST', '/api/v1/public/domains/search', { query: 'taken.example' })).body.data[0].attributes.results[0].available).toBe(false)
+    const help = (await call('POST', '/api/v1/public/kb/search', { query: 'which records' })).body.data[0].attributes
+    expect(help.results.map((r: { url: string }) => r.url)).toEqual(['/help/dns/dns-records'])
+    expect((await call('POST', '/api/v1/public/kb/search', { query: '  ' })).status).toBe(400)
     const log = await get('/_dev/requests')
     expect(log.text).toContain('POST /api/v1/user/checkout/start')
     expect(log.text).toContain('&quot;method&quot;: &quot;bank_transfer&quot;')

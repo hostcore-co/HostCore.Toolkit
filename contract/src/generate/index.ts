@@ -10,6 +10,8 @@ import { DOMAIN_SEARCH_CASES } from '../domain-search-cases'
 import { CHECKOUT_CALL_CASES, SIGN_IN_URL } from '../checkout-call-cases'
 import { CHECKOUT_OUTCOME_TYPES, checkoutCallOutcome } from '../checkout-calls'
 import { domainSearchOutcome } from '../domain-search'
+import { KB_SEARCH_CASES } from '../kb-search-cases'
+import { kbSearchOutcome } from '../kb-search'
 import { normaliseRegistry, readRegistry, validateRegistry } from '../registry'
 import { linkValueError } from '../settings'
 import { contractSurface, diffSurface, type ContractChange, type ContractSurface } from '../surface'
@@ -132,6 +134,22 @@ function domainSearchFixture(): string {
 }
 
 /**
+ * The cases of kbSearchOutcome as `fixtures/kb-search.json`, each checked
+ * against it and against the contract's KbSearchOutcome first.
+ */
+function kbSearchFixture(): string {
+  const errors: string[] = []
+  const cases = KB_SEARCH_CASES.map((c) => {
+    const got = kbSearchOutcome(c.status, c.body)
+    if (canonical(got) !== canonical(c.outcome)) errors.push(`"${c.name}": kbSearchOutcome gives ${JSON.stringify(got)}`)
+    errors.push(...validateType('2026-11', 'KbSearchOutcome', c.outcome).map((e) => `"${c.name}" outcome ${e.path}: ${e.message}`))
+    return { ...c, outcome: got }
+  })
+  if (errors.length > 0) throw new ContractError(`the help centre search cases are wrong:\n  ${errors.join('\n  ')}`)
+  return json(cases)
+}
+
+/**
  * The cases of the checkout calls as `fixtures/checkout-calls.json`, each
  * checked against the conversions and the contract's outcome type first.
  */
@@ -151,7 +169,8 @@ function checkoutCallsFixture(): string {
  * Every generated file, keyed by path relative to the contract directory:
  * `dist/`, the contract "1" fixtures, which are the reference downgrade of
  * the "2026-11" fixtures, and the tables of rules other implementations test
- * against (`fixtures/links.json`, `fixtures/tokens.json`, `fixtures/domain-search.json`, `fixtures/checkout-calls.json`).
+ * against (`fixtures/links.json`, `fixtures/tokens.json`, `fixtures/domain-search.json`, `fixtures/kb-search.json`,
+ * `fixtures/checkout-calls.json`).
  */
 export function generateAll(contractDir: string): Record<string, string> {
   const registry = loadCheckedRegistry(contractDir)
@@ -175,6 +194,7 @@ export function generateAll(contractDir: string): Record<string, string> {
   files['fixtures/links.json'] = linkFixture()
   files['fixtures/tokens.json'] = tokenFixture()
   files['fixtures/domain-search.json'] = domainSearchFixture()
+  files['fixtures/kb-search.json'] = kbSearchFixture()
   files['fixtures/checkout-calls.json'] = checkoutCallsFixture()
 
   const sourceDir = join(contractDir, 'fixtures', '2026-11')

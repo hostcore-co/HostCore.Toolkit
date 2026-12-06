@@ -235,6 +235,14 @@ export const STANDARD_SETTINGS: readonly SettingSchemaEntry[] = [
       },
     ],
   },
+  { id: 'kb.title', type: 'text', label: 'Help centre heading', max: 160, default: 'How can we help?' },
+  {
+    id: 'kb.subtitle',
+    type: 'text',
+    label: 'Help centre subheading',
+    max: 600,
+    default: 'Search our guides or browse them by topic.',
+  },
 ]
 
 export function standardSetting(id: string): SettingSchemaEntry {

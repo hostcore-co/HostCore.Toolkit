@@ -102,11 +102,16 @@ describe('fixtures', () => {
       'checkout.domains.no-offers',
       'checkout.success',
       'checkout.cancel',
+      'kb',
+      'kb.category',
+      'kb.category.nested',
+      'kb.article',
+      'kb.article.minimal',
     ]) {
       expect(names2026).toContain(`${name}.json`)
     }
-    // The checkout pages are served only to 2026-11 templates, so contract "1" has no fixtures for them.
-    expect(fixtureNames('1')).toEqual(names2026.filter((n) => !n.startsWith('checkout.')))
+    // The checkout and help centre pages are served only to 2026-11 templates, so contract "1" has no fixtures for them.
+    expect(fixtureNames('1')).toEqual(names2026.filter((n) => !n.startsWith('checkout.') && !/^kb(\.|$)/.test(n.replace(/\.json$/, ''))))
   })
 
   for (const contract of ['2026-11', '1']) {

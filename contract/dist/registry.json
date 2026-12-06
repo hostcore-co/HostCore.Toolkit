@@ -65,6 +65,54 @@
       "requires": null
     },
     {
+      "id": "kb",
+      "path": "/help",
+      "paths": [
+        "/help"
+      ],
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "fallback": null,
+      "cache": {
+        "ttl": 3600,
+        "swr": 86400
+      },
+      "requires": null
+    },
+    {
+      "id": "kb.category",
+      "path": "/help/{category}",
+      "paths": [
+        "/help/{category}"
+      ],
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "fallback": null,
+      "cache": {
+        "ttl": 3600,
+        "swr": 86400
+      },
+      "requires": null
+    },
+    {
+      "id": "kb.article",
+      "path": "/help/{category}/{article}",
+      "paths": [
+        "/help/{category}/{article}"
+      ],
+      "prefix": false,
+      "tier": "open",
+      "upstream": "engine",
+      "fallback": null,
+      "cache": {
+        "ttl": 3600,
+        "swr": 86400
+      },
+      "requires": null
+    },
+    {
       "id": "not-found",
       "path": null,
       "paths": [],
