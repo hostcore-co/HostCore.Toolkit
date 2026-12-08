@@ -4,7 +4,8 @@ import { parseDomainDraft } from '../contract/src/checkout-calls'
  * hct dev's stand-in for the platform's checkout endpoints, so a template's
  * checkout pages can be taken through the whole flow offline: a signed-in or
  * signed-out customer with a sample profile, quotes priced from the
- * fixtures, a domain search, the domain draft, and an order that ends the
+ * fixtures, a domain search, a help centre search over the fixtures'
+ * articles, the domain draft, and an order that ends the
  * way the author picks — on a stand-in payment page that returns to the
  * success or cancel page, with bank transfer details, or paid at once. Every
  * request is kept so the author can see what their page sent.
@@ -65,10 +66,16 @@ export class CheckoutSimulator {
   private orders = 0
   private plans = new Map<string, Record<string, any>>()
   private tlds = new Map<string, Record<string, any>>()
+  private articles = new Map<string, Record<string, any>>()
 
   constructor(fixtures: Fixture[]) {
     for (const { value } of fixtures) {
       const data = value.data ?? {}
+      for (const card of [...(data.featured ?? []), ...(data.articles ?? []), ...(data.related ?? [])]) this.articles.set(card.id, card)
+      if (data.article) {
+        const { id, title, url, excerpt, category, updated_at } = data.article
+        this.articles.set(id, { id, title, url, excerpt, category, updated_at })
+      }
       if (data.plan) this.plans.set(data.plan.id, data.plan)
       for (const offer of data.offers ?? []) {
         for (const plan of offer.plans ?? []) this.plans.set(plan.id, plan)
@@ -97,6 +104,7 @@ export class CheckoutSimulator {
       'PUT /checkout/_draft',
       'DELETE /checkout/_draft',
       'POST /api/v1/public/domains/search',
+      'POST /api/v1/public/kb/search',
     ]
     if (url.pathname === '/_dev/pay') return this.payPage(url)
     if (url.pathname === '/login') return this.signInPage(url)
@@ -150,6 +158,8 @@ export class CheckoutSimulator {
         return json(204, null)
       case 'POST /api/v1/public/domains/search':
         return this.search(body)
+      case 'POST /api/v1/public/kb/search':
+        return this.searchKb(body)
     }
     return json(404, null)
   }
@@ -246,6 +256,17 @@ export class CheckoutSimulator {
       })
     }
     return json(200, { data: [{ type: 'checkout', id: `ord:${order}`, attributes: { order_id: order, approval_url: `/_dev/pay?ref=${encodeURIComponent(`ord:${order}`)}`, paid: false } }] })
+  }
+
+  /** Every fixture article whose title or excerpt has each word of the query. */
+  private searchKb(body: any): Response {
+    const words = String(body?.query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+    if (words.length === 0) return json(400, { error: { code: 'invalid_input', message: 'Enter a few words to search for.' } })
+    const results = [...this.articles.values()].filter((a) => {
+      const text = `${a.title} ${a.excerpt}`.toLowerCase()
+      return words.every((w) => text.includes(w))
+    })
+    return json(200, { data: [{ type: 'kb_search', id: 'dev', attributes: { results } }] })
   }
 
   private search(body: any): Response {

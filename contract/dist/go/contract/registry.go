@@ -18,6 +18,9 @@ const (
 	PageDomains         PageID = "domains"
 	PageCatalogGroup    PageID = "catalog.group"
 	PageCatalogService  PageID = "catalog.service"
+	PageKb              PageID = "kb"
+	PageKbCategory      PageID = "kb.category"
+	PageKbArticle       PageID = "kb.article"
 	PageNotFound        PageID = "not-found"
 	PageCheckoutPlan    PageID = "checkout.plan"
 	PageCheckoutDomains PageID = "checkout.domains"
@@ -89,6 +92,9 @@ var Pages = []Page{
 	{ID: PageDomains, Path: "/domains", Paths: []string{"/domains"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}, Requires: "domains"},
 	{ID: PageCatalogGroup, Path: "/{group}", Paths: []string{"/{group}"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}},
 	{ID: PageCatalogService, Path: "/{group}/{service}", Paths: []string{"/{group}/{service}"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}},
+	{ID: PageKb, Path: "/help", Paths: []string{"/help"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}},
+	{ID: PageKbCategory, Path: "/help/{category}", Paths: []string{"/help/{category}"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}},
+	{ID: PageKbArticle, Path: "/help/{category}/{article}", Paths: []string{"/help/{category}/{article}"}, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 3600, SWR: 86400}},
 	{ID: PageNotFound, Tier: TierOpen, Upstream: UpstreamEngine, Cache: CachePolicy{TTL: 0, SWR: 0}},
 	{ID: PageCheckoutPlan, Path: "/checkout/{service}/{plan}", Paths: []string{"/checkout/{service}/{plan}", "/checkout/{service}"}, Tier: TierCheckout, Upstream: UpstreamEngine, Fallback: UpstreamFrontend, Cache: CachePolicy{TTL: 300, SWR: 3600}},
 	{ID: PageCheckoutDomains, Path: "/checkout/domains", Paths: []string{"/checkout/domains"}, Tier: TierCheckout, Upstream: UpstreamEngine, Fallback: UpstreamFrontend, Cache: CachePolicy{TTL: 300, SWR: 3600}},
@@ -174,6 +180,8 @@ const (
 	SettingFAQTitle           = "faq.title"
 	SettingFAQSubtitle        = "faq.subtitle"
 	SettingFAQItems           = "faq.items"
+	SettingKbTitle            = "kb.title"
+	SettingKbSubtitle         = "kb.subtitle"
 )
 
 // SettingField is one field of each entry of an object-list setting. It takes
@@ -235,6 +243,8 @@ var StandardSettings = []SettingSchema{
 	{ID: SettingFAQTitle, Type: "text", Label: "FAQ heading", Max: settingLimit(160), Default: "Frequently asked questions"},
 	{ID: SettingFAQSubtitle, Type: "text", Label: "FAQ subheading", Max: settingLimit(600), Default: ""},
 	{ID: SettingFAQItems, Type: "object-list", Label: "Questions", Max: settingLimit(24), Fields: []SettingField{{ID: "question", Type: "text", Label: "Question", Max: settingLimit(600)}, {ID: "answer", Type: "textarea", Label: "Answer", Max: settingLimit(2000)}}, Default: []any{map[string]any{"question": "How quickly will my server be ready?", "answer": "Usually within a few minutes. Setup runs automatically as soon as your payment clears and your login details are emailed to you."}, map[string]any{"question": "Can I change plan later?", "answer": "Yes. Upgrade or downgrade from your client area whenever you need to and your next invoice is adjusted to match."}, map[string]any{"question": "Can I move an existing server or site to you?", "answer": "Yes. Open a ticket telling us what you are running now and our team will help you move it across."}, map[string]any{"question": "How do backups work?", "answer": "You can take a backup from your control panel whenever you like. What is kept automatically depends on the plan you choose."}, map[string]any{"question": "What if something goes wrong?", "answer": "Open a ticket from your client area at any hour. Support handles setup problems, migrations and anything that stops working."}}},
+	{ID: SettingKbTitle, Type: "text", Label: "Help centre heading", Max: settingLimit(160), Default: "How can we help?"},
+	{ID: SettingKbSubtitle, Type: "text", Label: "Help centre subheading", Max: settingLimit(600), Default: "Search our guides or browse them by topic."},
 }
 
 // settingLimit returns a pointer to a limit, for the StandardSettings literals.

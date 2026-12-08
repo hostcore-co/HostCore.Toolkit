@@ -370,6 +370,8 @@ type V202611NavLinks struct {
 	Account string `json:"account"`
 	// Empty when the store sells no domains.
 	Domains string `json:"domains"`
+	// The store's help centre. Empty when the store has no public help articles.
+	Kb string `json:"kb"`
 	// Empty when the store has not set one.
 	Terms string `json:"terms"`
 	// Empty when the store has not set one.
@@ -407,6 +409,12 @@ type V202611Actions struct {
 	// Build the link with actionHref rather than by hand. Present exactly when
 	// domain_search is, so absent when the store sells no domains.
 	DomainCheckout *V202611Action `json:"domain_checkout,omitempty"`
+	// Searches the store's help centre. Call it with searchKb(action, query) from
+	// the SDK, which returns a KbSearchOutcome, rather than requesting its url
+	// yourself: the platform may change what the endpoint takes and answers.
+	// Present on every page while the store has a help centre, so a header can
+	// offer search anywhere; absent otherwise.
+	KbSearch *V202611Action `json:"kb_search,omitempty"`
 	// On checkout pages: the signed-in customer. A GET reads them; a PATCH saves
 	// their billing address. Use the SDK's checkout calls, never the endpoint
 	// itself.
@@ -567,6 +575,267 @@ type V202611DomainSearchError struct {
 	// when the visitor searched too often, "unavailable" when the store does not
 	// offer domain search, "failed" for anything else. An open set: treat a code
 	// you do not know as "failed".
+	Code string `json:"code"`
+	// A sentence a visitor can read, in English.
+	Message string `json:"message"`
+}
+
+// V202611RichTextNodeType is what a RichTextNode is. It is an open set: render
+// the content of a node whose type you do not know without an element of its
+// own, as RichText does. "doc" is such a run of nodes: the root of a body, and
+// what a contract that predates a type receives in its place.
+type V202611RichTextNodeType string
+
+const (
+	V202611RichTextNodeTypeDoc            V202611RichTextNodeType = "doc"
+	V202611RichTextNodeTypeParagraph      V202611RichTextNodeType = "paragraph"
+	V202611RichTextNodeTypeHeading        V202611RichTextNodeType = "heading"
+	V202611RichTextNodeTypeBulletList     V202611RichTextNodeType = "bullet_list"
+	V202611RichTextNodeTypeOrderedList    V202611RichTextNodeType = "ordered_list"
+	V202611RichTextNodeTypeListItem       V202611RichTextNodeType = "list_item"
+	V202611RichTextNodeTypeBlockquote     V202611RichTextNodeType = "blockquote"
+	V202611RichTextNodeTypeCodeBlock      V202611RichTextNodeType = "code_block"
+	V202611RichTextNodeTypeHorizontalRule V202611RichTextNodeType = "horizontal_rule"
+	V202611RichTextNodeTypeImage          V202611RichTextNodeType = "image"
+	V202611RichTextNodeTypeCallout        V202611RichTextNodeType = "callout"
+	V202611RichTextNodeTypeTable          V202611RichTextNodeType = "table"
+	V202611RichTextNodeTypeTableRow       V202611RichTextNodeType = "table_row"
+	V202611RichTextNodeTypeTableHeader    V202611RichTextNodeType = "table_header"
+	V202611RichTextNodeTypeTableCell      V202611RichTextNodeType = "table_cell"
+	V202611RichTextNodeTypeText           V202611RichTextNodeType = "text"
+	V202611RichTextNodeTypeHardBreak      V202611RichTextNodeType = "hard_break"
+)
+
+// V202611RichTextNodeTypeFallback is what a contract that does not know a
+// V202611RichTextNodeType value receives in its place.
+const V202611RichTextNodeTypeFallback = V202611RichTextNodeTypeDoc
+
+// V202611RichTextCalloutTone is the colour of a callout: a note, a tip, a
+// warning or a danger. It is an open set: render a tone you do not know as
+// "info".
+type V202611RichTextCalloutTone string
+
+const (
+	V202611RichTextCalloutToneInfo    V202611RichTextCalloutTone = "info"
+	V202611RichTextCalloutToneSuccess V202611RichTextCalloutTone = "success"
+	V202611RichTextCalloutToneWarning V202611RichTextCalloutTone = "warning"
+	V202611RichTextCalloutToneDanger  V202611RichTextCalloutTone = "danger"
+)
+
+// V202611RichTextCalloutToneFallback is what a contract that does not know a
+// V202611RichTextCalloutTone value receives in its place.
+const V202611RichTextCalloutToneFallback = V202611RichTextCalloutToneInfo
+
+// V202611RichTextMarks is how a run of text is styled. Nest its elements in one
+// fixed order, the link outermost, so the same text always renders the same
+// way.
+type V202611RichTextMarks struct {
+	// Strong emphasis.
+	Bold bool `json:"bold"`
+	// Emphasis.
+	Italic bool `json:"italic"`
+	// Underlined.
+	Underline bool `json:"underline"`
+	// Struck through.
+	Strike bool `json:"strike"`
+	// Inline code.
+	Code bool `json:"code"`
+	// Where the text links to, or empty when it is not a link: an https or http
+	// URL, a mailto: or tel: address, a path on the store (such as another help
+	// article), or a #fragment of the page. Give a link to another site
+	// rel="noopener noreferrer".
+	Href string `json:"href"`
+}
+
+// V202611RichTextNode is one node of a rich text tree, such as a help article's
+// body. The tree is made of blocks: paragraph; heading (level, id); bullet_list
+// and ordered_list (start), each holding list_item nodes; blockquote;
+// code_block (language), holding text; horizontal_rule; image (src, width,
+// height, alt, caption); callout (tone); and table, holding table_row nodes,
+// which hold table_header and table_cell nodes (colspan, rowspan). Paragraphs,
+// headings and code blocks hold the inline nodes text (text, marks) and
+// hard_break; list items, blockquotes, callouts and table cells hold blocks. A
+// key the node's type does not use is absent. Render it with the SDK's
+// RichText, which builds every element itself: no node carries HTML.
+type V202611RichTextNode struct {
+	// What the node is.
+	Type V202611RichTextNodeType `json:"type"`
+	// The nodes inside it, in order. Absent when there are none, as in an empty
+	// paragraph.
+	Content []V202611RichTextNode `json:"content,omitempty"`
+	// On text: the text, never empty.
+	Text string `json:"text,omitempty"`
+	// On text: how it is styled. Absent when it is plain.
+	Marks *V202611RichTextMarks `json:"marks,omitempty"`
+	// On heading: 2, 3 or 4. The page's own title is its h1.
+	Level int `json:"level,omitempty"`
+	// On heading: the id to give the heading element, the same as its entry in the
+	// article's toc, so a link to #id scrolls to it.
+	ID string `json:"id,omitempty"`
+	// On ordered_list: the number of its first item, when that is not 1.
+	Start int `json:"start,omitempty"`
+	// On code_block: the language of the code, such as "bash". Absent when the
+	// store gave none.
+	Language string `json:"language,omitempty"`
+	// On callout: its colour.
+	Tone V202611RichTextCalloutTone `json:"tone,omitempty"`
+	// On image: the image URL.
+	Src string `json:"src,omitempty"`
+	// On image: its width in pixels, to reserve its space before it loads.
+	Width int `json:"width,omitempty"`
+	// On image: its height in pixels.
+	Height int `json:"height,omitempty"`
+	// On image: the text that describes it. Absent when the store wrote none.
+	Alt string `json:"alt,omitempty"`
+	// On image: a caption to show under it. Absent when there is none.
+	Caption string `json:"caption,omitempty"`
+	// On table_header and table_cell: the columns it spans, when more than one.
+	Colspan int `json:"colspan,omitempty"`
+	// On table_header and table_cell: the rows it spans, when more than one.
+	Rowspan int `json:"rowspan,omitempty"`
+}
+
+// V202611KbHeading is one heading of a help article, for its table of contents.
+type V202611KbHeading struct {
+	// The id of the heading element: link to it as #id.
+	ID string `json:"id"`
+	// The heading's text.
+	Text string `json:"text"`
+	// 2, 3 or 4: nest the entries by it.
+	Level int `json:"level"`
+}
+
+// V202611KbCategoryRef is a link to a help centre category.
+type V202611KbCategoryRef struct {
+	// A stable id, unique within the store.
+	ID string `json:"id"`
+	// The display name.
+	Name string `json:"name"`
+	// The category's page.
+	URL string `json:"url"`
+}
+
+// V202611KbCategoryCard is a help centre category, as a page or a tile shows
+// it. Only categories with at least one article in them or below them are
+// shown.
+type V202611KbCategoryCard struct {
+	// A stable id, unique within the store.
+	ID string `json:"id"`
+	// The display name.
+	Name string `json:"name"`
+	// The category's page.
+	URL string `json:"url"`
+	// A short description. May be empty.
+	Description string `json:"description"`
+	// The articles in it and in the categories inside it.
+	ArticleCount int `json:"article_count"`
+	// The categories inside it, in display order. Empty when there are none.
+	Subcategories []V202611KbCategoryRef `json:"subcategories"`
+}
+
+// V202611KbArticleCard is a help article, as a list or a search result shows
+// it.
+type V202611KbArticleCard struct {
+	// A stable id, unique within the store.
+	ID string `json:"id"`
+	// The title.
+	Title string `json:"title"`
+	// The article's page.
+	URL string `json:"url"`
+	// A sentence or two about it, as plain text. May be empty.
+	Excerpt string `json:"excerpt"`
+	// The category it is in.
+	Category V202611KbCategoryRef `json:"category"`
+	// When it last changed, as an RFC 3339 time.
+	UpdatedAt string `json:"updated_at"`
+}
+
+// V202611KbArticle is a help article, whole.
+type V202611KbArticle struct {
+	// A stable id, unique within the store.
+	ID string `json:"id"`
+	// The title: the page's h1.
+	Title string `json:"title"`
+	// The article's page.
+	URL string `json:"url"`
+	// A sentence or two about it, as plain text. May be empty.
+	Excerpt string `json:"excerpt"`
+	// The article, a node of type doc. Its images and links are ready to use: an
+	// image src is a URL, and a link to another article is its page.
+	Body V202611RichTextNode `json:"body"`
+	// The body's headings in order, for a table of contents. Empty when it has
+	// none.
+	TOC []V202611KbHeading `json:"toc"`
+	// Words the store tagged it with. Empty when there are none.
+	Tags []string `json:"tags"`
+	// The category it is in.
+	Category V202611KbCategoryRef `json:"category"`
+	// The categories it is in, from the top level down to its own.
+	Breadcrumbs []V202611KbCategoryRef `json:"breadcrumbs"`
+	// When it was first published, as an RFC 3339 time.
+	PublishedAt string `json:"published_at"`
+	// When it last changed, as an RFC 3339 time.
+	UpdatedAt string `json:"updated_at"`
+}
+
+// V202611KbData is the data of the help centre's front page, /help.
+type V202611KbData struct {
+	// The top-level categories, in display order.
+	Categories []V202611KbCategoryCard `json:"categories"`
+	// The articles the store features, in display order. Empty when it features
+	// none.
+	Featured []V202611KbArticleCard `json:"featured"`
+}
+
+// V202611KbCategoryData is the data of a help centre category's page,
+// /help/{category}.
+type V202611KbCategoryData struct {
+	// The category the page is for.
+	Category V202611KbCategoryCard `json:"category"`
+	// The categories above it, from the top level down. Empty for a top-level
+	// category.
+	Breadcrumbs []V202611KbCategoryRef `json:"breadcrumbs"`
+	// The categories inside it, in display order. Empty when there are none.
+	Subcategories []V202611KbCategoryCard `json:"subcategories"`
+	// The articles in it, in display order. Empty when all its articles are in its
+	// subcategories.
+	Articles []V202611KbArticleCard `json:"articles"`
+}
+
+// V202611KbArticleData is the data of a help article's page,
+// /help/{category}/{article}.
+type V202611KbArticleData struct {
+	// The article the page is for.
+	Article V202611KbArticle `json:"article"`
+	// Up to five other articles of the same category, in display order. Empty when
+	// there are none.
+	Related []V202611KbArticleCard `json:"related"`
+}
+
+// V202611KbSearchRequest is what a help centre search asks for. searchKb sends
+// it; a template does not build it.
+type V202611KbSearchRequest struct {
+	// What the visitor typed.
+	Query string `json:"query"`
+}
+
+// V202611KbSearchSuccess is a help centre search that answered.
+type V202611KbSearchSuccess struct {
+	// Always "ok".
+	Status string `json:"status"`
+	// The articles found, best match first. Empty when nothing matched.
+	Results []V202611KbArticleCard `json:"results"`
+}
+
+// V202611KbSearchError is a help centre search that did not answer with
+// results.
+type V202611KbSearchError struct {
+	// Always "error".
+	Status string `json:"status"`
+	// Why: "invalid_query" for a query the platform cannot search, "rate_limited"
+	// when the visitor searched too often, "unavailable" when the store has no
+	// help centre, "failed" for anything else. An open set: treat a code you do
+	// not know as "failed".
 	Code string `json:"code"`
 	// A sentence a visitor can read, in English.
 	Message string `json:"message"`

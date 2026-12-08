@@ -86,6 +86,8 @@ export interface StandardSettingValues {
   'faq.title': string
   'faq.subtitle': string
   'faq.items': Array<{ question: string; answer: string }>
+  'kb.title': string
+  'kb.subtitle': string
 }
 
 /**

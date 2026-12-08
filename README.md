@@ -87,8 +87,9 @@ components for the parts of the storefront you want to look different:
 template.json
 src/layout.tsx              the header, footer and frame around every page
 src/pages/<page-id>.tsx     one file per page: home, catalog.group,
-                            catalog.service, domains, not-found, and the
-                            checkout pages (see Checkout)
+                            catalog.service, domains, the help centre
+                            (kb, kb.category, kb.article), not-found, and
+                            the checkout pages (see Checkout)
 src/islands/<name>.tsx      components hydrated on their own (see Islands)
 public/                     fonts, images and other files, served as they are
 ```
@@ -204,10 +205,12 @@ Everything is imported from `@hostcore/toolkit`:
 | --- | --- |
 | `usePage('home')` | the whole payload: `page`, `meta`, `store`, `nav`, `settings`, `actions`, `data` (see Typed data in shared components) |
 | `useStore()` | the store: name, logo, locale, currency, business details, theme |
-| `useNav()` | the store's groups, and `links`: home, login, signup, account, domains, terms, privacy (empty when not offered) |
+| `useNav()` | the store's groups, and `links`: home, login, signup, account, domains, kb (the help centre), terms, privacy (empty when not offered) |
 | `useSetting(id)` | the store's value for a setting, or the default you declared |
 | `useAction(name)` | an action the page may use from the browser, or `undefined`: an endpoint to call (`domain_search`) or a page to send a visitor to (`domain_checkout`) |
 | `searchDomains(action, query)` | search for domains: typed results, or a typed failure (below) |
+| `searchKb(action, query)` | search the help centre: matching articles, or a typed failure (see Help centre) |
+| `<RichText value>` | render a help article's body (see Help centre) |
 | `actionHref(action, params)` | the href to an action with query parameters, such as checkout for a searched domain (below) |
 | `useEnv()` | the build id, asset base, locale and currency |
 | `<Link href>` | a link; take every `href` from the payload |
@@ -270,6 +273,50 @@ no such script, so there `searchDomains` makes the request itself, and
 `hct dev` answers it with sample results: the domain searched for, or a
 bare name under each extension the fixtures offer, available unless it
 starts with `taken`.
+
+### Help centre
+
+A store with published help articles has a help centre at `/help`
+(`useNav().links.kb`, empty when it has none): the `kb` page lists its
+categories and featured articles, `kb.category` one category, and
+`kb.article` one article. A template that leaves these pages out gets the
+built-in default's, in the store's colours.
+
+An article's body is a tree of nodes (`RichTextNode`), never HTML. Render
+it with `<RichText>`, which builds plain semantic elements inside
+`div.hc-rt` for your stylesheet to style:
+
+```tsx
+// src/pages/kb.article.tsx
+import { RichText, type PageProps } from '@hostcore/toolkit'
+
+export default function Article({ data }: PageProps<'kb.article'>) {
+  const { article } = data
+  return (
+    <article>
+      <h1>{article.title}</h1>
+      <nav>{article.toc.map((h) => <a key={h.id} href={`#${h.id}`}>{h.text}</a>)}</nav>
+      <RichText value={article.body} components={{ callout: Callout }} />
+    </article>
+  )
+}
+```
+
+Headings come out with the ids the `toc` links to. A callout is
+`div.hc-rt-callout` with `data-tone` (`info`, `success`, `warning` or
+`danger`), an image `figure.hc-rt-image`, a table sits in
+`div.hc-rt-table` so it can scroll, and a code block is `pre.hc-rt-code`.
+Render any node type yourself by passing a component for it in
+`components`; it receives `{ node, children }`. A node of a type a later
+toolkit adds renders its content.
+
+`searchKb(useAction('kb_search'), query)` searches the help centre and
+resolves to a `KbSearchOutcome`, as `searchDomains` does for domains: `{
+status: 'ok', results }`, each result an article card (`title`, `url`,
+`excerpt`, `category`), or `{ status: 'error', code, message }`. It never
+rejects, and `actions.kb_search` is on every page while the store has a
+help centre, so a header can offer search anywhere. `hct dev` answers it
+from the articles in the fixtures.
 
 ### Typed data in shared components
 
