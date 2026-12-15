@@ -307,6 +307,32 @@
       "fallback": null,
       "cache": null,
       "requires": null
+    },
+    {
+      "id": "shared",
+      "path": "/shared",
+      "paths": [
+        "/shared"
+      ],
+      "prefix": true,
+      "tier": "guarded",
+      "upstream": "frontend",
+      "fallback": null,
+      "cache": null,
+      "requires": null
+    },
+    {
+      "id": "report-email",
+      "path": "/report-email",
+      "paths": [
+        "/report-email"
+      ],
+      "prefix": true,
+      "tier": "guarded",
+      "upstream": "frontend",
+      "fallback": null,
+      "cache": null,
+      "requires": null
     }
   ],
   "reserved_slugs": [
@@ -330,7 +356,9 @@
     "oauth",
     "order",
     "pages",
+    "report-email",
     "search",
+    "shared",
     "signup",
     "status",
     "support"
