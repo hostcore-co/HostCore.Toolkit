@@ -5,7 +5,7 @@
 // the standard template settings and the design token table.
 
 /** PageId is any page in the registry. */
-export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin'
+export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin' | 'shared'
 
 /** EnginePageId is a page the rendering engine renders from a template. */
 export type EnginePageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel'
@@ -353,6 +353,19 @@ export const PAGES: readonly RegistryPage[] = [
     "fallback": null,
     "cache": null,
     "requires": null
+  },
+  {
+    "id": "shared",
+    "path": "/shared",
+    "paths": [
+      "/shared"
+    ],
+    "prefix": true,
+    "tier": "guarded",
+    "upstream": "frontend",
+    "fallback": null,
+    "cache": null,
+    "requires": null
   }
 ]
 
@@ -384,6 +397,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "order",
   "pages",
   "search",
+  "shared",
   "signup",
   "status",
   "support"
@@ -399,7 +413,8 @@ export const FRONTEND_PREFIXES: readonly string[] = [
   "/connect",
   "/order",
   "/dashboard",
-  "/admin"
+  "/admin",
+  "/shared"
 ]
 
 export function isReservedSlug(slug: string): boolean {

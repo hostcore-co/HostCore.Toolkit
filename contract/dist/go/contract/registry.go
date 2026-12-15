@@ -35,6 +35,7 @@ const (
 	PageOrder           PageID = "order"
 	PageDashboard       PageID = "dashboard"
 	PageAdmin           PageID = "admin"
+	PageShared          PageID = "shared"
 )
 
 // Tier is who may see a page.
@@ -109,6 +110,7 @@ var Pages = []Page{
 	{ID: PageOrder, Path: "/order", Paths: []string{"/order"}, Prefix: true, Tier: TierGuarded, Upstream: UpstreamFrontend},
 	{ID: PageDashboard, Path: "/dashboard", Paths: []string{"/dashboard"}, Prefix: true, Tier: TierPrivate, Upstream: UpstreamFrontend},
 	{ID: PageAdmin, Path: "/admin", Paths: []string{"/admin"}, Prefix: true, Tier: TierStaff, Upstream: UpstreamFrontend},
+	{ID: PageShared, Path: "/shared", Paths: []string{"/shared"}, Prefix: true, Tier: TierGuarded, Upstream: UpstreamFrontend},
 }
 
 // ReservedSlugs are names a store may not give a new group, because a page of
@@ -138,6 +140,7 @@ var ReservedSlugs = []string{
 	"order",
 	"pages",
 	"search",
+	"shared",
 	"signup",
 	"status",
 	"support",

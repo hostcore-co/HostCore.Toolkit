@@ -307,6 +307,19 @@
       "fallback": null,
       "cache": null,
       "requires": null
+    },
+    {
+      "id": "shared",
+      "path": "/shared",
+      "paths": [
+        "/shared"
+      ],
+      "prefix": true,
+      "tier": "guarded",
+      "upstream": "frontend",
+      "fallback": null,
+      "cache": null,
+      "requires": null
     }
   ],
   "reserved_slugs": [
@@ -331,6 +344,7 @@
     "order",
     "pages",
     "search",
+    "shared",
     "signup",
     "status",
     "support"
