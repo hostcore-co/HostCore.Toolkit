@@ -5,7 +5,7 @@
 // the standard template settings and the design token table.
 
 /** PageId is any page in the registry. */
-export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin' | 'shared'
+export type PageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel' | 'checkout' | 'login' | 'signup' | 'forgotpassword' | 'auth' | 'connect' | 'order' | 'dashboard' | 'admin' | 'shared' | 'report-email'
 
 /** EnginePageId is a page the rendering engine renders from a template. */
 export type EnginePageId = 'home' | 'domains' | 'catalog.group' | 'catalog.service' | 'kb' | 'kb.category' | 'kb.article' | 'not-found' | 'checkout.plan' | 'checkout.domains' | 'checkout.success' | 'checkout.cancel'
@@ -366,6 +366,19 @@ export const PAGES: readonly RegistryPage[] = [
     "fallback": null,
     "cache": null,
     "requires": null
+  },
+  {
+    "id": "report-email",
+    "path": "/report-email",
+    "paths": [
+      "/report-email"
+    ],
+    "prefix": true,
+    "tier": "guarded",
+    "upstream": "frontend",
+    "fallback": null,
+    "cache": null,
+    "requires": null
   }
 ]
 
@@ -396,6 +409,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "oauth",
   "order",
   "pages",
+  "report-email",
   "search",
   "shared",
   "signup",
@@ -414,7 +428,8 @@ export const FRONTEND_PREFIXES: readonly string[] = [
   "/order",
   "/dashboard",
   "/admin",
-  "/shared"
+  "/shared",
+  "/report-email"
 ]
 
 export function isReservedSlug(slug: string): boolean {

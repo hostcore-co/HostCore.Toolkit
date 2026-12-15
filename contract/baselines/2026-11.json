@@ -2304,6 +2304,17 @@
       "upstream": "frontend",
       "requires": null
     },
+    "report-email": {
+      "path": "/report-email",
+      "paths": [
+        "/report-email"
+      ],
+      "fallback": null,
+      "prefix": true,
+      "tier": "guarded",
+      "upstream": "frontend",
+      "requires": null
+    },
     "shared": {
       "path": "/shared",
       "paths": [

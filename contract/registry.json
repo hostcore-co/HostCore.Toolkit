@@ -21,8 +21,9 @@
     { "id": "order",           "path": "/order",     "prefix": true, "tier": "guarded", "upstream": "frontend" },
     { "id": "dashboard",       "path": "/dashboard", "prefix": true, "tier": "private", "upstream": "frontend" },
     { "id": "admin",           "path": "/admin",     "prefix": true, "tier": "staff",   "upstream": "frontend" },
-    { "id": "shared",          "path": "/shared",    "prefix": true, "tier": "guarded", "upstream": "frontend" }
+    { "id": "shared",          "path": "/shared",    "prefix": true, "tier": "guarded", "upstream": "frontend" },
+    { "id": "report-email",    "path": "/report-email", "prefix": true, "tier": "guarded", "upstream": "frontend" }
   ],
-  "reserved_slugs": [ "admin","api","auth","checkout","connect","dashboard","domains","forgotpassword","login","oauth","order","shared","signup",
+  "reserved_slugs": [ "admin","api","auth","checkout","connect","dashboard","domains","forgotpassword","login","oauth","order","report-email","shared","signup",
                       "account","blog","cart","contact","help","kb","legal","pages","search","status","support","_hc" ]
 }
