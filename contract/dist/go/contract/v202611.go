@@ -432,6 +432,12 @@ type V202611Actions struct {
 	// On checkout pages: the domain a visitor has picked, kept on their device. A
 	// GET reads it, a PUT saves it and a DELETE clears it.
 	CheckoutDraft *V202611Action `json:"checkout_draft,omitempty"`
+	// On checkout pages: what a signed-out visitor has entered on this checkout
+	// page (billing cycle, order form, billing address, promotion code), kept on
+	// their device so it survives signing in or signing up. A GET reads it, a PUT
+	// saves it and a DELETE clears it. The SDK's checkout hooks save and restore
+	// it themselves.
+	CheckoutOrder *V202611Action `json:"checkout_order,omitempty"`
 	// On checkout pages: renews the customer's session once when a call finds it
 	// expired.
 	SessionRefresh *V202611Action `json:"session_refresh,omitempty"`
@@ -1179,6 +1185,24 @@ type V202611DomainDraft struct {
 	Years int `json:"years"`
 }
 
+// V202611OrderDraft is what a signed-out visitor has entered on a checkout
+// page, kept on their device while they sign in or sign up.
+type V202611OrderDraft struct {
+	// The checkout page it belongs to: "plan:" and the plan id for a plan
+	// checkout, "domains" for the domain checkout.
+	Page string `json:"page"`
+	// The billing cycle picked: month, quarter, semi_annual or year; empty when
+	// the page has none to pick.
+	Cycle string `json:"cycle"`
+	// The order form answers by key, text and choices as strings and checkboxes as
+	// booleans. Empty on the domain checkout.
+	Order map[string]any `json:"order"`
+	// The billing address as typed, untrimmed.
+	Address V202611BillingAddress `json:"address"`
+	// The promotion code, or empty.
+	Promo string `json:"promo"`
+}
+
 // V202611CheckoutSignedOut is a checkout call that needs a signed-in customer
 // finding none, after one attempt to renew the session.
 type V202611CheckoutSignedOut struct {
@@ -1349,6 +1373,21 @@ type V202611DomainDraftFound struct {
 
 // V202611DomainDraftNone is the absence of a saved domain draft.
 type V202611DomainDraftNone struct {
+	// Always "none".
+	Status string `json:"status"`
+}
+
+// V202611OrderDraftFound is a saved order draft for this checkout page.
+type V202611OrderDraftFound struct {
+	// Always "found".
+	Status string `json:"status"`
+	// The draft.
+	Draft V202611OrderDraft `json:"draft"`
+}
+
+// V202611OrderDraftNone is the absence of a saved order draft for this checkout
+// page.
+type V202611OrderDraftNone struct {
 	// Always "none".
 	Status string `json:"status"`
 }

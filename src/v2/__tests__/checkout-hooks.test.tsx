@@ -152,7 +152,7 @@ describe('useCheckoutPlan', () => {
     await run(() => c().setPromoCode(' SAVE10 '))
     await run(() => c().submit())
     const calls = seen.filter((s) => s.method !== 'QUERY' && s.method !== 'GET').map((s) => `${s.method} ${s.url}`)
-    expect(calls).toEqual(['PATCH /api/v1/user', 'POST /api/v1/user/checkout/start'])
+    expect(calls).toEqual(['PATCH /api/v1/user', 'POST /api/v1/user/checkout/start', 'DELETE /checkout/_order'])
     const start = seen.find((s) => s.url === '/api/v1/user/checkout/start')!.body
     expect(start).toMatchObject({ promo_code: 'SAVE10', gateway: 'stripe', currency: 'EUR' })
     expect(start.items).toHaveLength(1)
@@ -221,6 +221,101 @@ describe('useCheckoutPlan', () => {
   })
 })
 
+describe('the order draft', () => {
+  const signedOut = { 'GET /api/v1/user': [401, null], 'POST /api/v1/auth/session/refresh': [401, null] } as Record<string, [number, unknown]>
+  const ADDRESS = { country: 'DE', state: '', address_line1: 'Hauptstraße 1', address_line2: '', city: 'Berlin', postal_code: '10115', tax_id: '' }
+  const DRAFT = {
+    page: 'plan:pln_rust_starter',
+    cycle: 'year',
+    order: { server_name: 'Bücherwurm', backups: false, MAP_SIZE: '4500', location: 'gone', slots: '7' },
+    address: ADDRESS,
+    promo: 'WINTER',
+  }
+  const settle = () => run(() => new Promise((resolve) => setTimeout(resolve, 300)))
+  const puts = () => seen.filter((x) => x.method === 'PUT' && x.url === '/checkout/_order')
+
+  it('keeps what a signed-out visitor enters, a moment after each change', async () => {
+    at('/checkout/rust/starter')
+    serve({ ...signedOut, 'GET /checkout/_order': [204, null], 'PUT /checkout/_order': [204, null], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const c = await mount(useCheckoutPlan, load('checkout.plan'))
+    await settle()
+    expect(puts()).toEqual([])
+    await run(() => c().setCycle('year'))
+    await run(() => c().setOrderValue('server_name', 'Bücherwurm'))
+    await run(() => c().setAddress(ADDRESS))
+    await run(() => c().setPromoCode(' WINTER '))
+    await settle()
+    expect(puts().map((x) => x.body)).toEqual([
+      {
+        page: 'plan:pln_rust_starter',
+        cycle: 'year',
+        order: { server_name: 'Bücherwurm', backups: true, MAP_SIZE: '3000', location: 'us-west', slots: '50' },
+        address: ADDRESS,
+        promo: 'WINTER',
+      },
+    ])
+  })
+
+  it('saves at once when the visitor leaves for the sign-in page', async () => {
+    at('/checkout/rust/starter')
+    serve({ ...signedOut, 'GET /checkout/_order': [204, null], 'PUT /checkout/_order': [204, null], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const c = await mount(useCheckoutPlan, load('checkout.plan'))
+    await run(() => c().setOrderValue('server_name', 'Leaving'))
+    await run(() => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect(puts()).toHaveLength(1)
+    expect(puts()[0]!.body.order.server_name).toBe('Leaving')
+    await settle()
+    expect(puts()).toHaveLength(1)
+  })
+
+  it('saves nothing for a signed-in customer', async () => {
+    at('/checkout/rust/starter')
+    serve({ ...signedIn, 'GET /checkout/_order': [204, null], 'PUT /checkout/_order': [204, null], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const c = await mount(useCheckoutPlan, load('checkout.plan'))
+    await run(() => c().setOrderValue('server_name', 'Mine'))
+    await settle()
+    expect(puts()).toEqual([])
+  })
+
+  it('restores the order on the way back, with the typed address over the account\'s, and only answers that still fit', async () => {
+    at('/checkout/rust/starter')
+    serve({ ...signedIn, 'GET /checkout/_order': [200, DRAFT], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const c = await mount(useCheckoutPlan, load('checkout.plan'))
+    expect(c().customer).toBe('signed_in')
+    expect(c().cycle?.interval).toBe('year')
+    expect(c().order).toEqual({ server_name: 'Bücherwurm', backups: false, MAP_SIZE: '4500', location: 'us-west', slots: '50' })
+    expect(c().address).toEqual(ADDRESS)
+    expect(c().promoCode).toBe('WINTER')
+  })
+
+  it('ignores a draft of another checkout page, and keeps the account\'s address under a blank one', async () => {
+    at('/checkout/rust/starter')
+    serve({ ...signedIn, 'GET /checkout/_order': [200, { ...DRAFT, page: 'plan:pln_other' }], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const other = await mount(useCheckoutPlan, load('checkout.plan'))
+    expect(other().cycle?.interval).toBe('month')
+    expect(other().promoCode).toBe('')
+    const blank = { country: '', state: '', address_line1: '', address_line2: '', city: '', postal_code: '', tax_id: '' }
+    serve({ ...signedIn, 'GET /checkout/_order': [200, { ...DRAFT, address: blank }], 'QUERY /api/v1/public/checkout/quote': [200, QUOTE(1999)] })
+    const c = await mount(useCheckoutPlan, load('checkout.plan'))
+    expect(c().cycle?.interval).toBe('year')
+    expect(c().address.city).toBe('London')
+  })
+
+  it('keeps and restores the billing address and promotion code on the domain checkout', async () => {
+    at('/checkout/domains')
+    serve({
+      ...signedIn,
+      'GET /checkout/_draft': [200, { domain: 'acme.test', action: 'register', years: 1 }],
+      'GET /checkout/_order': [200, { page: 'domains', cycle: '', order: {}, address: ADDRESS, promo: 'DOM' }],
+    })
+    const c = await mount(useCheckoutDomains, load('checkout.domains.no-offers'))
+    expect(c().address).toEqual(ADDRESS)
+    expect(c().promoCode).toBe('DOM')
+  })
+})
+
 describe('useCheckoutDomains', () => {
   it('takes the domain from the address, keeps it, quotes it, places the order and forgets it', async () => {
     at('/checkout/domains?domain=acme.example&action=transfer&years=2')
@@ -266,14 +361,15 @@ describe('useCheckoutDomains', () => {
 })
 
 describe('useCheckoutSuccess and useCheckoutCancel', () => {
-  it('confirm the payment the customer returns from, then forget the domain pick', async () => {
+  it('confirm the payment the customer returns from, then forget the domain pick and the order draft', async () => {
     at('/checkout/success?subscription_id=ord%3Aord_1&session_id=cs_1')
-    serve({ 'GET /api/v1/user/checkout/success': [200, { data: [{ attributes: { status: 'processing' } }] }], 'DELETE /checkout/_draft': [204, null] })
+    serve({ 'GET /api/v1/user/checkout/success': [200, { data: [{ attributes: { status: 'processing' } }] }], 'DELETE /checkout/_draft': [204, null], 'DELETE /checkout/_order': [204, null] })
     const s = await mount(useCheckoutSuccess, load('checkout.success'))
     expect(s().state).toBe('processing')
     expect(seen.map((x) => `${x.method} ${x.url}`)).toEqual([
       'GET /api/v1/user/checkout/success?subscription_id=ord%3Aord_1&session_id=cs_1',
       'DELETE /checkout/_draft',
+      'DELETE /checkout/_order',
     ])
   })
 

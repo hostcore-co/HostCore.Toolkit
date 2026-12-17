@@ -305,7 +305,7 @@ function scanPlatformUrls(source: string, file: string): Finding[] {
 
 /** The SDK's checkout hooks and calls, which act for the signed-in customer. */
 const CHECKOUT_NAMES =
-  /\b(useCheckoutPlan|useCheckoutDomains|useCheckoutSuccess|useCheckoutCancel|checkoutCustomer|saveBillingAddress|quoteCheckout|startCheckout|confirmCheckout|cancelCheckout|readDomainDraft|saveDomainDraft|clearDomainDraft)\b/g
+  /\b(useCheckoutPlan|useCheckoutDomains|useCheckoutSuccess|useCheckoutCancel|checkoutCustomer|saveBillingAddress|quoteCheckout|startCheckout|confirmCheckout|cancelCheckout|readDomainDraft|saveDomainDraft|clearDomainDraft|readOrderDraft|saveOrderDraft|clearOrderDraft)\b/g
 
 /**
  * The checkout pages' files and every file of the template they import,

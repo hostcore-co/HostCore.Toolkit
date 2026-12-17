@@ -486,6 +486,14 @@ export interface Actions {
    */
   checkout_draft?: Action
   /**
+   * On checkout pages: what a signed-out visitor has entered on this checkout
+   * page (billing cycle, order form, billing address, promotion code), kept on
+   * their device so it survives signing in or signing up. A GET reads it, a
+   * PUT saves it and a DELETE clears it. The SDK's checkout hooks save and
+   * restore it themselves.
+   */
+  checkout_order?: Action
+  /**
    * On checkout pages: renews the customer's session once when a call finds it
    * expired.
    */
@@ -1349,6 +1357,32 @@ export interface DomainDraft {
 }
 
 /**
+ * OrderDraft is what a signed-out visitor has entered on a checkout page, kept
+ * on their device while they sign in or sign up.
+ */
+export interface OrderDraft {
+  /**
+   * The checkout page it belongs to: "plan:" and the plan id for a plan
+   * checkout, "domains" for the domain checkout.
+   */
+  page: string
+  /**
+   * The billing cycle picked: month, quarter, semi_annual or year; empty when
+   * the page has none to pick.
+   */
+  cycle: string
+  /**
+   * The order form answers by key, text and choices as strings and checkboxes
+   * as booleans. Empty on the domain checkout.
+   */
+  order: Record<string, JsonValue>
+  /** The billing address as typed, untrimmed. */
+  address: BillingAddress
+  /** The promotion code, or empty. */
+  promo: string
+}
+
+/**
  * CheckoutSignedOut is a checkout call that needs a signed-in customer finding
  * none, after one attempt to renew the session.
  */
@@ -1394,7 +1428,7 @@ export interface CheckoutDone {
 
 /**
  * CheckoutSaveOutcome is what saving the billing address, or saving or
- * clearing the domain draft, resolves to.
+ * clearing the domain draft or the order draft, resolves to.
  */
 export type CheckoutSaveOutcome = CheckoutDone | CheckoutSignedOut | CheckoutError
 
@@ -1573,6 +1607,23 @@ export interface DomainDraftNone {
 
 /** DomainDraftOutcome is what reading the domain draft resolves to. */
 export type DomainDraftOutcome = DomainDraftFound | DomainDraftNone | CheckoutError
+
+/** OrderDraftFound is a saved order draft for this checkout page. */
+export interface OrderDraftFound {
+  /** Always "found". */
+  status: 'found'
+  /** The draft. */
+  draft: OrderDraft
+}
+
+/** OrderDraftNone is the absence of a saved order draft for this checkout page. */
+export interface OrderDraftNone {
+  /** Always "none". */
+  status: 'none'
+}
+
+/** OrderDraftOutcome is what reading the order draft resolves to. */
+export type OrderDraftOutcome = OrderDraftFound | OrderDraftNone | CheckoutError
 
 /** NotFoundData is the data of the not-found page. It is always empty. */
 export type NotFoundData = Record<string, never>

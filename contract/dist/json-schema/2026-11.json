@@ -1232,6 +1232,10 @@
           "description": "On checkout pages: the domain a visitor has picked, kept on their device. A GET reads it, a PUT saves it and a DELETE clears it.",
           "$ref": "#/$defs/Action"
         },
+        "checkout_order": {
+          "description": "On checkout pages: what a signed-out visitor has entered on this checkout page (billing cycle, order form, billing address, promotion code), kept on their device so it survives signing in or signing up. A GET reads it, a PUT saves it and a DELETE clears it. The SDK's checkout hooks save and restore it themselves.",
+          "$ref": "#/$defs/Action"
+        },
         "session_refresh": {
           "description": "On checkout pages: renews the customer's session once when a call finds it expired.",
           "$ref": "#/$defs/Action"
@@ -2875,6 +2879,41 @@
       ],
       "additionalProperties": false
     },
+    "OrderDraft": {
+      "description": "OrderDraft is what a signed-out visitor has entered on a checkout page, kept on their device while they sign in or sign up.",
+      "type": "object",
+      "properties": {
+        "page": {
+          "description": "The checkout page it belongs to: \"plan:\" and the plan id for a plan checkout, \"domains\" for the domain checkout.",
+          "type": "string"
+        },
+        "cycle": {
+          "description": "The billing cycle picked: month, quarter, semi_annual or year; empty when the page has none to pick.",
+          "type": "string"
+        },
+        "order": {
+          "description": "The order form answers by key, text and choices as strings and checkboxes as booleans. Empty on the domain checkout.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "address": {
+          "description": "The billing address as typed, untrimmed.",
+          "$ref": "#/$defs/BillingAddress"
+        },
+        "promo": {
+          "description": "The promotion code, or empty.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "cycle",
+        "order",
+        "address",
+        "promo"
+      ],
+      "additionalProperties": false
+    },
     "CheckoutSignedOut": {
       "description": "CheckoutSignedOut is a checkout call that needs a signed-in customer finding none, after one attempt to renew the session.",
       "type": "object",
@@ -2966,7 +3005,7 @@
       "additionalProperties": false
     },
     "CheckoutSaveOutcome": {
-      "description": "CheckoutSaveOutcome is what saving the billing address, or saving or clearing the domain draft, resolves to.",
+      "description": "CheckoutSaveOutcome is what saving the billing address, or saving or clearing the domain draft or the order draft, resolves to.",
       "oneOf": [
         {
           "$ref": "#/$defs/CheckoutDone"
@@ -3357,6 +3396,53 @@
         },
         {
           "$ref": "#/$defs/DomainDraftNone"
+        },
+        {
+          "$ref": "#/$defs/CheckoutError"
+        }
+      ]
+    },
+    "OrderDraftFound": {
+      "description": "OrderDraftFound is a saved order draft for this checkout page.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Always \"found\".",
+          "const": "found"
+        },
+        "draft": {
+          "description": "The draft.",
+          "$ref": "#/$defs/OrderDraft"
+        }
+      },
+      "required": [
+        "status",
+        "draft"
+      ],
+      "additionalProperties": false
+    },
+    "OrderDraftNone": {
+      "description": "OrderDraftNone is the absence of a saved order draft for this checkout page.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Always \"none\".",
+          "const": "none"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "OrderDraftOutcome": {
+      "description": "OrderDraftOutcome is what reading the order draft resolves to.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OrderDraftFound"
+        },
+        {
+          "$ref": "#/$defs/OrderDraftNone"
         },
         {
           "$ref": "#/$defs/CheckoutError"

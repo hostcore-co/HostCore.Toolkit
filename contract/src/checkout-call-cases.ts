@@ -21,6 +21,14 @@ export interface CheckoutCallCase {
 export const SIGN_IN_URL = '/login?redirectTo=%2Fcheckout%2Frust%2Fstarter'
 
 const usd = (minor: number) => ({ amount: minor / 100, amount_minor: minor, currency: 'USD' })
+const ORDER_DRAFT = {
+  page: 'plan:plan_survival',
+  cycle: 'year',
+  order: { server_name: 'Bücherwurm SMP', backups: true },
+  address: { country: 'DE', state: '', address_line1: 'Hauptstraße 1', address_line2: '', city: 'Berlin', postal_code: '10115', tax_id: '' },
+  promo: 'WINTER',
+}
+
 const signedOut = { status: 'signed_out', sign_in_url: SIGN_IN_URL }
 const error = (code: string, message: string) => ({ status: 'error', code, message })
 
@@ -254,4 +262,25 @@ export const CHECKOUT_CALL_CASES: readonly CheckoutCallCase[] = [
   { name: 'the domain draft is saved', call: 'save_draft', status: 204, body: null, outcome: { status: 'ok' } },
   { name: 'saving the draft is refused', call: 'save_draft', status: 403, body: null, outcome: error('failed', 'Could not save your domain choice.') },
   { name: 'the domain draft is cleared', call: 'clear_draft', status: 204, body: null, outcome: { status: 'ok' } },
+  {
+    name: 'a saved order draft',
+    call: 'read_order',
+    status: 200,
+    body: ORDER_DRAFT,
+    outcome: { status: 'found', draft: ORDER_DRAFT },
+  },
+  { name: 'no saved order draft', call: 'read_order', status: 204, body: null, outcome: { status: 'none' } },
+  { name: 'a saved order draft with an unknown cycle', call: 'read_order', status: 200, body: { ...ORDER_DRAFT, cycle: 'monthly' }, outcome: { status: 'none' } },
+  { name: 'a saved order draft with an extra key', call: 'read_order', status: 200, body: { ...ORDER_DRAFT, total: 0 }, outcome: { status: 'none' } },
+  { name: 'a saved order draft with a nested answer', call: 'read_order', status: 200, body: { ...ORDER_DRAFT, order: { ram: { gb: 8 } } }, outcome: { status: 'none' } },
+  { name: 'reading the order draft fails', call: 'read_order', status: 500, body: null, outcome: error('failed', 'Could not read the order you started.') },
+  { name: 'the order draft is saved', call: 'save_order', status: 204, body: null, outcome: { status: 'ok' } },
+  {
+    name: 'saving the order draft is refused as too large',
+    call: 'save_order',
+    status: 413,
+    body: { error: { code: 'draft_too_large', message: 'The draft is too large' } },
+    outcome: error('draft_too_large', 'The draft is too large'),
+  },
+  { name: 'the order draft is cleared', call: 'clear_order', status: 204, body: null, outcome: { status: 'ok' } },
 ]

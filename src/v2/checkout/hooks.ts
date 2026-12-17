@@ -15,10 +15,11 @@ import type {
   DomainSearchResult,
   ExchangeRates,
   Money,
+  OrderDraft,
   PriceInterval,
 } from '../../../contract/dist/ts/contract-2026-11'
 import { PAGES } from '../../../contract/dist/ts/registry'
-import { parseDomainDraft, signInUrl, type DomainPick } from '../../../contract/src/checkout-calls'
+import { orderDraftPage, parseDomainDraft, signInUrl, type DomainPick } from '../../../contract/src/checkout-calls'
 import { searchDomains } from '../domains'
 import { usePage } from '../hooks'
 import {
@@ -26,12 +27,15 @@ import {
   checkoutActions,
   checkoutCustomer,
   clearDomainDraft,
+  clearOrderDraft,
   confirmCheckout,
   displayCurrency,
   quoteCheckout,
   readDomainDraft,
+  readOrderDraft,
   saveBillingAddress,
   saveDomainDraft,
+  saveOrderDraft,
   setDisplayCurrency,
   startCheckout,
   type CheckoutActions,
@@ -51,11 +55,13 @@ import {
   domainFromQuery,
   domainItem,
   eppProblem,
+  hasBillingAddress,
   initialOrderValues,
   orderOptionsMinor,
   planItem,
   planPaid,
   planSelection,
+  restoreOrderValues,
   sortedGateways,
   CHECKOUT_PROBLEMS,
   type AddonSelection,
@@ -218,6 +224,9 @@ function useShared(s: Shared) {
   const [problem, setProblem] = useState<CheckoutProblem | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [placed, setPlaced] = useState<CheckoutBankTransferPlaced | null>(null)
+  // Set once an address typed before signing in is restored: it is what the
+  // customer meant to use, so their account's address does not replace it.
+  const typedAddress = useRef(false)
 
   useEffect(() => {
     const b = browser()
@@ -227,7 +236,7 @@ function useShared(s: Shared) {
     void checkoutCustomer(ctx).then((outcome) => {
       if (cancelled) return
       if (outcome.status === 'signed_in') {
-        setAddressState(outcome.billing)
+        if (!typedAddress.current) setAddressState(outcome.billing)
         setCustomer('signed_in')
       } else {
         setCustomer(outcome.status === 'signed_out' ? 'signed_out' : 'unknown')
@@ -317,6 +326,14 @@ function useShared(s: Shared) {
     setAddress: (patch: Partial<BillingAddress>) => setAddressState((a) => ({ ...a, ...patch })),
     promoCode,
     setPromoCode,
+    /** Puts back the billing address and promotion code of an order draft. */
+    restoreDraft: (draft: OrderDraft) => {
+      if (hasBillingAddress(draft.address)) {
+        typedAddress.current = true
+        setAddressState(draft.address)
+      }
+      if (draft.promo) setPromoCode(draft.promo)
+    },
     gateways: sortedGateways(s.payment.gateways),
     gateway,
     setGateway,
@@ -329,6 +346,69 @@ function useShared(s: Shared) {
     placed,
     setPlaced,
   }
+}
+
+/**
+ * Keeps what a signed-out visitor enters on a checkout page across signing
+ * in or signing up, so they come back to the order they started. It reads
+ * the order draft once and hands one for this page to `restore`; then, while
+ * the visitor is not signed in, it saves the page's state (`current`) a
+ * moment after each change, and at once when the page is left, which is
+ * what following the sign-in link does. Nothing is saved until the visitor
+ * changes something, and nothing at all for a signed-in customer.
+ */
+function useOrderDraft(ctx: CheckoutActions, customer: CustomerState, current: OrderDraft, restore: (draft: OrderDraft) => void): void {
+  const [ready, setReady] = useState(false)
+  const baseline = useRef<string | null>(null)
+  const pending = useRef<OrderDraft | null>(null)
+  const ctxRef = useRef(ctx)
+  ctxRef.current = ctx
+  const key = JSON.stringify(current)
+
+  useEffect(() => {
+    let cancelled = false
+    void readOrderDraft(ctx).then((outcome) => {
+      if (cancelled) return
+      if (outcome.status === 'found' && outcome.draft.page === current.page) restore(outcome.draft)
+      setReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+    // The draft is read once per page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx])
+
+  // What the page holds once the draft is read and restored: saving starts
+  // when it changes from this.
+  useEffect(() => {
+    if (ready && baseline.current === null) baseline.current = key
+  }, [ready, key])
+
+  useEffect(() => {
+    const flush = () => {
+      const draft = pending.current
+      pending.current = null
+      if (draft) void saveOrderDraft(ctxRef.current, draft)
+    }
+    const g = globalThis as { addEventListener?: (type: string, fn: () => void) => void; removeEventListener?: (type: string, fn: () => void) => void }
+    g.addEventListener?.('pagehide', flush)
+    return () => g.removeEventListener?.('pagehide', flush)
+  }, [])
+
+  useEffect(() => {
+    if (!ready || customer === 'loading' || customer === 'signed_in' || baseline.current === null || key === baseline.current) {
+      pending.current = null
+      return
+    }
+    pending.current = JSON.parse(key) as OrderDraft
+    const timer = setTimeout(() => {
+      const draft = pending.current
+      pending.current = null
+      if (draft) void saveOrderDraft(ctxRef.current, draft)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [ready, customer, key])
 }
 
 /** Requotes whenever the items or the billing country or state change, while `wanted`. */
@@ -408,6 +488,17 @@ export function useCheckoutPlan(): PlanCheckout {
   })
   const [cycleInterval, setCycleInterval] = useState<PriceInterval | null>(() => defaultCycle(plan))
   const [order, setOrder] = useState<OrderValues>(() => initialOrderValues(plan.order_form))
+  useOrderDraft(
+    ctx,
+    shared.customer,
+    { page: orderDraftPage(plan.id), cycle: cycleInterval ?? '', order, address: shared.address, promo: shared.promoCode.trim() },
+    (draft) => {
+      shared.restoreDraft(draft)
+      const saved = plan.cycles.find((c) => c.interval === draft.cycle)
+      if (saved) setCycleInterval(saved.interval)
+      setOrder(restoreOrderValues(plan.order_form, draft.order))
+    },
+  )
 
   const primaryPaid = planPaid(plan)
   const anyPaid = primaryPaid || shared.addons.some(addonPaid)
@@ -463,14 +554,18 @@ export function useCheckoutPlan(): PlanCheckout {
         request.currency = shared.currency.toUpperCase()
       }
     }
-    await place(ctx, request, anyPaid ? shared.address : null, { setProblem: shared.setProblem, setPlaced: shared.setPlaced })
+    await place(ctx, request, anyPaid ? shared.address : null, {
+      setProblem: shared.setProblem,
+      setPlaced: shared.setPlaced,
+      afterStart: () => clearOrderDraft(ctx),
+    })
     submitting.current = false
     shared.setSubmitting(false)
     // The order is rebuilt from the current state on every call.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared, plan, cycleInterval, order, anyPaid, payingByTransfer, ctx])
 
-  const { setQuote: _q, setProblem: _p, setSubmitting: _s, setPlaced: _d, ...state } = shared
+  const { setQuote: _q, setProblem: _p, setSubmitting: _s, setPlaced: _d, restoreDraft: _r, ...state } = shared
   return {
     ...state,
     payment: data.payment,
@@ -514,6 +609,9 @@ export function useCheckoutDomains(): DomainCheckout {
   const [domain, setDomain] = useState<DomainPick | null | undefined>(undefined)
   const [privacy, setPrivacy] = useState(false)
   const [eppCode, setEppCode] = useState('')
+  useOrderDraft(ctx, shared.customer, { page: orderDraftPage(null), cycle: '', order: {}, address: shared.address, promo: shared.promoCode.trim() }, (draft) =>
+    shared.restoreDraft(draft),
+  )
 
   useEffect(() => {
     const b = browser()
@@ -564,7 +662,7 @@ export function useCheckoutDomains(): DomainCheckout {
     await place(ctx, request, shared.address, {
       setProblem: shared.setProblem,
       setPlaced: shared.setPlaced,
-      afterStart: () => clearDomainDraft(ctx),
+      afterStart: () => Promise.all([clearDomainDraft(ctx), clearOrderDraft(ctx)]),
     })
     submitting.current = false
     shared.setSubmitting(false)
@@ -572,7 +670,7 @@ export function useCheckoutDomains(): DomainCheckout {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared, domain, privacy, eppCode, ctx])
 
-  const { setQuote: _q, setProblem: _p, setSubmitting: _s, setPlaced: _d, ...state } = shared
+  const { setQuote: _q, setProblem: _p, setSubmitting: _s, setPlaced: _d, restoreDraft: _r, ...state } = shared
   return {
     ...state,
     payment: data.payment,
@@ -601,9 +699,9 @@ export interface CheckoutSuccess {
  * The success page's logic, for src/pages/checkout.success.tsx. The payment
  * provider returns the customer here with the order reference in the
  * address; this confirms the payment, which is what completes it and starts
- * the order, then forgets the domain pick. With no reference (an order that
- * needed no payment) there is nothing to confirm. A customer who is not
- * signed in is sent to sign in and back.
+ * the order, then forgets the domain pick and the order draft. With no
+ * reference (an order that needed no payment) there is nothing to confirm. A
+ * customer who is not signed in is sent to sign in and back.
  */
 export function useCheckoutSuccess(): CheckoutSuccess {
   const page = usePage('checkout.success')
@@ -632,7 +730,7 @@ export function useCheckoutSuccess(): CheckoutSuccess {
         return setState('failed')
       }
       setState(outcome.payment)
-      await clearDomainDraft(ctx)
+      await Promise.all([clearDomainDraft(ctx), clearOrderDraft(ctx)])
     })
   }, [ctx])
 

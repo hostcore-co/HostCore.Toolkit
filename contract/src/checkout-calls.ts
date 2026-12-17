@@ -15,6 +15,8 @@ import type {
   DomainDraft,
   DomainDraftOutcome,
   Money,
+  OrderDraft,
+  OrderDraftOutcome,
 } from '../dist/ts/contract-2026-11'
 
 /**
@@ -41,6 +43,9 @@ export type CheckoutCall =
   | 'read_draft'
   | 'save_draft'
   | 'clear_draft'
+  | 'read_order'
+  | 'save_order'
+  | 'clear_order'
 
 /** What a customer reads when a call fails without a message of its own. */
 export const CHECKOUT_FAILURES: Readonly<Record<CheckoutCall, string>> = {
@@ -53,6 +58,9 @@ export const CHECKOUT_FAILURES: Readonly<Record<CheckoutCall, string>> = {
   read_draft: 'Could not read your domain choice.',
   save_draft: 'Could not save your domain choice.',
   clear_draft: 'Could not clear your domain choice.',
+  read_order: 'Could not read the order you started.',
+  save_order: 'Could not keep the order you started.',
+  clear_order: 'Could not clear the order you started.',
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -239,6 +247,75 @@ export function domainDraftSaveOutcome(call: 'save_draft' | 'clear_draft', statu
   return ok(status) ? { status: 'ok' } : checkoutError(call, body)
 }
 
+/** The billing cycles an order draft may name, and empty for none. */
+const ORDER_DRAFT_CYCLES: readonly string[] = ['', 'month', 'quarter', 'semi_annual', 'year']
+const ORDER_DRAFT_PAGE = /^(?:domains|plan:[A-Za-z0-9_-]{1,64})$/
+const ADDRESS_KEYS: readonly (keyof BillingAddress)[] = ['country', 'state', 'address_line1', 'address_line2', 'city', 'postal_code', 'tax_id']
+const ORDER_DRAFT_KEYS = ['page', 'cycle', 'order', 'address', 'promo']
+
+/** The largest order draft the platform keeps, as JSON: one that does not fit is not saved. */
+export const ORDER_DRAFT_MAX_BYTES = 2560
+
+function hasExactly(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  const own = Object.keys(value)
+  return own.length === keys.length && own.every((k) => keys.includes(k))
+}
+
+function bounded(value: unknown, max: number): value is string {
+  return typeof value === 'string' && value.length <= max
+}
+
+/** The order draft page name of a plan checkout ("plan:<id>"), or of the domain checkout ("domains") for null. */
+export function orderDraftPage(planId: string | null): string {
+  return planId === null ? 'domains' : `plan:${planId}`
+}
+
+/**
+ * An order draft from untrusted input, or null when it is not exactly one:
+ * the keys page, cycle, order, address and promo; a page of "domains" or
+ * "plan:<id>"; a cycle of month, quarter, semi_annual, year or empty; at
+ * most 50 order answers, each a string of up to 500 characters or a boolean,
+ * keyed by up to 100 characters; every billing address field a string of up
+ * to 200 characters; a promotion code of up to 64.
+ */
+export function parseOrderDraft(raw: unknown): OrderDraft | null {
+  if (!isRecord(raw) || !hasExactly(raw, ORDER_DRAFT_KEYS)) return null
+  const { page, cycle, order, address, promo } = raw
+  if (typeof page !== 'string' || !ORDER_DRAFT_PAGE.test(page)) return null
+  if (typeof cycle !== 'string' || !ORDER_DRAFT_CYCLES.includes(cycle)) return null
+  if (!bounded(promo, 64)) return null
+  if (!isRecord(order)) return null
+  const entries = Object.entries(order)
+  if (entries.length > 50) return null
+  const answers: Record<string, string | boolean> = {}
+  for (const [key, value] of entries) {
+    if (key.length === 0 || key.length > 100) return null
+    if (typeof value !== 'boolean' && !bounded(value, 500)) return null
+    answers[key] = value
+  }
+  if (!isRecord(address) || !hasExactly(address, ADDRESS_KEYS)) return null
+  const billing = {} as BillingAddress
+  for (const key of ADDRESS_KEYS) {
+    const value = address[key]
+    if (!bounded(value, 200)) return null
+    billing[key] = value
+  }
+  return { page, cycle, order: answers, address: billing, promo }
+}
+
+/** GET of checkout_order: the draft itself, or 204 when there is none. */
+export function orderDraftOutcome(status: number, body: unknown): OrderDraftOutcome {
+  if (status === 204 || status === 404) return { status: 'none' }
+  if (!ok(status)) return checkoutError('read_order', body)
+  const draft = parseOrderDraft(body)
+  return draft ? { status: 'found', draft } : { status: 'none' }
+}
+
+/** PUT or DELETE of checkout_order. */
+export function orderDraftSaveOutcome(call: 'save_order' | 'clear_order', status: number, body: unknown): CheckoutSaveOutcome {
+  return ok(status) ? { status: 'ok' } : checkoutError(call, body)
+}
+
 /** The contract type each call's outcome has. */
 export const CHECKOUT_OUTCOME_TYPES: Readonly<Record<CheckoutCall, string>> = {
   customer: 'CheckoutCustomerOutcome',
@@ -250,6 +327,9 @@ export const CHECKOUT_OUTCOME_TYPES: Readonly<Record<CheckoutCall, string>> = {
   read_draft: 'DomainDraftOutcome',
   save_draft: 'CheckoutSaveOutcome',
   clear_draft: 'CheckoutSaveOutcome',
+  read_order: 'OrderDraftOutcome',
+  save_order: 'CheckoutSaveOutcome',
+  clear_order: 'CheckoutSaveOutcome',
 }
 
 /** The outcome of any call from its HTTP status and parsed JSON body (null when there was none). */
@@ -272,6 +352,11 @@ export function checkoutCallOutcome(call: CheckoutCall, status: number, body: un
     case 'save_draft':
     case 'clear_draft':
       return domainDraftSaveOutcome(call, status, body)
+    case 'read_order':
+      return orderDraftOutcome(status, body)
+    case 'save_order':
+    case 'clear_order':
+      return orderDraftSaveOutcome(call, status, body)
   }
 }
 
@@ -309,6 +394,12 @@ export interface PageCheckout {
   saveDraft(draft: DomainDraft): Promise<CheckoutSaveOutcome>
   /** DELETE of actions.checkout_draft. */
   clearDraft(): Promise<CheckoutSaveOutcome>
+  /** GET of actions.checkout_order. Optional: the SDK makes the request itself on a page without it. */
+  readOrder?(): Promise<OrderDraftOutcome>
+  /** PUT of actions.checkout_order with the draft as its JSON body. Optional, as readOrder. */
+  saveOrder?(draft: OrderDraft): Promise<CheckoutSaveOutcome>
+  /** DELETE of actions.checkout_order. Optional, as readOrder. */
+  clearOrder?(): Promise<CheckoutSaveOutcome>
   /** The currency prices are shown in: the visitor's choice, else the store currency. Uppercase. */
   displayCurrency(): string
   /** Records the visitor's choice of currency for every page of the store. */

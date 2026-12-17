@@ -324,6 +324,10 @@ d.define(
       'On checkout pages: the domain a visitor has picked, kept on their device. A GET reads it, a PUT saves it and a DELETE clears it.',
       optional(t.ref('Action')),
     ),
+    checkout_order: doc(
+      'On checkout pages: what a signed-out visitor has entered on this checkout page (billing cycle, order form, billing address, promotion code), kept on their device so it survives signing in or signing up. A GET reads it, a PUT saves it and a DELETE clears it. The SDK\'s checkout hooks save and restore it themselves.',
+      optional(t.ref('Action')),
+    ),
     session_refresh: doc('On checkout pages: renews the customer\'s session once when a call finds it expired.', optional(t.ref('Action'))),
   }),
 )
@@ -941,6 +945,18 @@ d.define(
 )
 
 d.define(
+  'OrderDraft',
+  'is what a signed-out visitor has entered on a checkout page, kept on their device while they sign in or sign up.',
+  t.object({
+    page: doc('The checkout page it belongs to: "plan:" and the plan id for a plan checkout, "domains" for the domain checkout.', t.string()),
+    cycle: doc('The billing cycle picked: month, quarter, semi_annual or year; empty when the page has none to pick.', t.string()),
+    order: doc('The order form answers by key, text and choices as strings and checkboxes as booleans. Empty on the domain checkout.', t.record(t.json())),
+    address: doc('The billing address as typed, untrimmed.', t.ref('BillingAddress')),
+    promo: doc('The promotion code, or empty.', t.string()),
+  }),
+)
+
+d.define(
   'CheckoutSignedOut',
   'is a checkout call that needs a signed-in customer finding none, after one attempt to renew the session.',
   t.object({
@@ -981,7 +997,7 @@ d.define('CheckoutDone', 'is a checkout call that did what it was asked.', t.obj
 
 d.define(
   'CheckoutSaveOutcome',
-  'is what saving the billing address, or saving or clearing the domain draft, resolves to.',
+  'is what saving the billing address, or saving or clearing the domain draft or the order draft, resolves to.',
   t.union('status', { ok: 'CheckoutDone', signed_out: 'CheckoutSignedOut', error: 'CheckoutError' }),
 )
 
@@ -1115,6 +1131,16 @@ d.define(
   t.union('status', { found: 'DomainDraftFound', none: 'DomainDraftNone', error: 'CheckoutError' }),
 )
 
+d.define('OrderDraftFound', 'is a saved order draft for this checkout page.', t.object({ status: doc('Always "found".', t.literal('found')), draft: doc('The draft.', t.ref('OrderDraft')) }))
+
+d.define('OrderDraftNone', 'is the absence of a saved order draft for this checkout page.', t.object({ status: doc('Always "none".', t.literal('none')) }))
+
+d.define(
+  'OrderDraftOutcome',
+  'is what reading the order draft resolves to.',
+  t.union('status', { found: 'OrderDraftFound', none: 'OrderDraftNone', error: 'CheckoutError' }),
+)
+
 d.define('NotFoundData', 'is the data of the not-found page. It is always empty.', t.object({}))
 
 export const contract202611: Contract = {
@@ -1136,5 +1162,5 @@ export const contract202611: Contract = {
     'checkout.cancel': 'CheckoutCancelData',
   },
   envelope: 'PageEnvelope',
-  inputs: ['DomainSearchRequest', 'KbSearchRequest', 'BillingAddress', 'DomainContact', 'DomainConfig', 'CheckoutItem', 'CheckoutQuoteRequest', 'CheckoutStartRequest', 'DomainDraft'],
+  inputs: ['DomainSearchRequest', 'KbSearchRequest', 'BillingAddress', 'DomainContact', 'DomainConfig', 'CheckoutItem', 'CheckoutQuoteRequest', 'CheckoutStartRequest', 'DomainDraft', 'OrderDraft'],
 }

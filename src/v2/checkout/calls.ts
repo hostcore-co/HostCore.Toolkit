@@ -13,6 +13,8 @@ import type {
   CheckoutStartRequest,
   DomainDraft,
   DomainDraftOutcome,
+  OrderDraft,
+  OrderDraftOutcome,
 } from '../../../contract/dist/ts/contract-2026-11'
 import {
   checkoutCancelOutcome,
@@ -23,6 +25,8 @@ import {
   checkoutStartOutcome,
   domainDraftOutcome,
   domainDraftSaveOutcome,
+  orderDraftOutcome,
+  orderDraftSaveOutcome,
   signInUrl,
   type PageCheckout,
 } from '../../../contract/src/checkout-calls'
@@ -76,7 +80,7 @@ interface Answer {
   body: unknown
 }
 
-async function send(action: Action, method: string, options: { body?: unknown; query?: Record<string, string> } = {}): Promise<Answer> {
+async function send(action: Action, method: string, options: { body?: unknown; query?: Record<string, string>; keepalive?: boolean } = {}): Promise<Answer> {
   let url = action.url
   if (options.query) {
     const query = new URLSearchParams(options.query).toString()
@@ -88,6 +92,7 @@ async function send(action: Action, method: string, options: { body?: unknown; q
       credentials: 'same-origin',
       headers: options.body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+      ...(options.keepalive ? { keepalive: true } : {}),
     })
     let body: unknown = null
     try {
@@ -225,6 +230,41 @@ export async function clearDomainDraft(ctx: CheckoutActions): Promise<CheckoutSa
   if (!action) return unavailable('checkout_draft')
   const answer = await send(action, 'DELETE')
   return domainDraftSaveOutcome('clear_draft', answer.status, answer.body)
+}
+
+/**
+ * What the visitor entered on a checkout page before signing in, kept on
+ * their device. The checkout hooks read it once and restore it; a draft for
+ * another checkout page is theirs to ignore (its page names which).
+ */
+export async function readOrderDraft(ctx: CheckoutActions): Promise<OrderDraftOutcome> {
+  const page = pageCheckout()
+  if (page?.readOrder) return viaPage(() => page.readOrder!(), 'Could not read the order you started.')
+  const action = ctx.actions.checkout_order
+  if (!action) return unavailable('checkout_order')
+  const answer = await send(action, 'GET')
+  return orderDraftOutcome(answer.status, answer.body)
+}
+
+/** Keeps what the visitor has entered on this device, so it survives signing in. */
+export async function saveOrderDraft(ctx: CheckoutActions, draft: OrderDraft): Promise<CheckoutSaveOutcome> {
+  const page = pageCheckout()
+  if (page?.saveOrder) return viaPage(() => page.saveOrder!(draft), 'Could not keep the order you started.')
+  const action = ctx.actions.checkout_order
+  if (!action) return unavailable('checkout_order')
+  // keepalive: the checkout hooks save as the visitor follows the sign-in link.
+  const answer = await send(action, 'PUT', { body: draft, keepalive: true })
+  return orderDraftSaveOutcome('save_order', answer.status, answer.body)
+}
+
+/** Forgets the order draft, once the order is placed. */
+export async function clearOrderDraft(ctx: CheckoutActions): Promise<CheckoutSaveOutcome> {
+  const page = pageCheckout()
+  if (page?.clearOrder) return viaPage(() => page.clearOrder!(), 'Could not clear the order you started.')
+  const action = ctx.actions.checkout_order
+  if (!action) return unavailable('checkout_order')
+  const answer = await send(action, 'DELETE')
+  return orderDraftSaveOutcome('clear_order', answer.status, answer.body)
 }
 
 /** The cookie the visitor's choice of currency is kept in, for every page of the store. */

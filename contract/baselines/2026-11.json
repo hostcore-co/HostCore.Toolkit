@@ -42,6 +42,10 @@
           "type": "Action",
           "optional": true
         },
+        "checkout_order": {
+          "type": "Action",
+          "optional": true
+        },
         "checkout_quote": {
           "type": "Action",
           "optional": true
@@ -1441,6 +1445,57 @@
     "NotFoundData": {
       "kind": "object",
       "fields": {}
+    },
+    "OrderDraft": {
+      "kind": "object",
+      "input": true,
+      "fields": {
+        "address": {
+          "type": "BillingAddress",
+          "optional": false
+        },
+        "cycle": {
+          "type": "string",
+          "optional": false
+        },
+        "order": {
+          "type": "Record<string, json>",
+          "optional": false
+        },
+        "page": {
+          "type": "string",
+          "optional": false
+        },
+        "promo": {
+          "type": "string",
+          "optional": false
+        }
+      }
+    },
+    "OrderDraftFound": {
+      "kind": "object",
+      "fields": {
+        "draft": {
+          "type": "OrderDraft",
+          "optional": false
+        },
+        "status": {
+          "type": "\"found\"",
+          "optional": false
+        }
+      }
+    },
+    "OrderDraftNone": {
+      "kind": "object",
+      "fields": {
+        "status": {
+          "type": "\"none\"",
+          "optional": false
+        }
+      }
+    },
+    "OrderDraftOutcome": {
+      "kind": "union(status: found=OrderDraftFound, none=OrderDraftNone, error=CheckoutError)"
     },
     "OrderFormComponent": {
       "kind": "object",
