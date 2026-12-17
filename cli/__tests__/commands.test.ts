@@ -23,10 +23,10 @@ describe('hct help', () => {
 
   it('prints the toolkit version', async () => {
     const pkg = JSON.parse(await readFile(join(import.meta.dir, '..', '..', 'package.json'), 'utf8'))
-    expect(pkg.version).toBe('2.0.0')
+    expect(pkg.version).toBe('2.0.2')
     const result = await hct(['--version'])
     expect(result.code).toBe(0)
-    expect(result.stdout).toBe('2.0.0\n')
+    expect(result.stdout).toBe('2.0.2\n')
   })
 
   it('refuses an unknown command', async () => {
