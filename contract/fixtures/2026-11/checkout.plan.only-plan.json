@@ -169,6 +169,10 @@
       "method": "PUT",
       "url": "/checkout/_draft"
     },
+    "checkout_order": {
+      "method": "PUT",
+      "url": "/checkout/_order"
+    },
     "session_refresh": {
       "method": "POST",
       "url": "/api/v1/auth/session/refresh"

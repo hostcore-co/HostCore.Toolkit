@@ -700,6 +700,184 @@
       "outcome": {
         "status": "ok"
       }
+    },
+    {
+      "name": "a saved order draft",
+      "call": "read_order",
+      "status": 200,
+      "body": {
+        "page": "plan:plan_survival",
+        "cycle": "year",
+        "order": {
+          "server_name": "Bücherwurm SMP",
+          "backups": true
+        },
+        "address": {
+          "country": "DE",
+          "state": "",
+          "address_line1": "Hauptstraße 1",
+          "address_line2": "",
+          "city": "Berlin",
+          "postal_code": "10115",
+          "tax_id": ""
+        },
+        "promo": "WINTER"
+      },
+      "outcome": {
+        "status": "found",
+        "draft": {
+          "page": "plan:plan_survival",
+          "cycle": "year",
+          "order": {
+            "server_name": "Bücherwurm SMP",
+            "backups": true
+          },
+          "address": {
+            "country": "DE",
+            "state": "",
+            "address_line1": "Hauptstraße 1",
+            "address_line2": "",
+            "city": "Berlin",
+            "postal_code": "10115",
+            "tax_id": ""
+          },
+          "promo": "WINTER"
+        }
+      }
+    },
+    {
+      "name": "no saved order draft",
+      "call": "read_order",
+      "status": 204,
+      "body": null,
+      "outcome": {
+        "status": "none"
+      }
+    },
+    {
+      "name": "a saved order draft with an unknown cycle",
+      "call": "read_order",
+      "status": 200,
+      "body": {
+        "page": "plan:plan_survival",
+        "cycle": "monthly",
+        "order": {
+          "server_name": "Bücherwurm SMP",
+          "backups": true
+        },
+        "address": {
+          "country": "DE",
+          "state": "",
+          "address_line1": "Hauptstraße 1",
+          "address_line2": "",
+          "city": "Berlin",
+          "postal_code": "10115",
+          "tax_id": ""
+        },
+        "promo": "WINTER"
+      },
+      "outcome": {
+        "status": "none"
+      }
+    },
+    {
+      "name": "a saved order draft with an extra key",
+      "call": "read_order",
+      "status": 200,
+      "body": {
+        "page": "plan:plan_survival",
+        "cycle": "year",
+        "order": {
+          "server_name": "Bücherwurm SMP",
+          "backups": true
+        },
+        "address": {
+          "country": "DE",
+          "state": "",
+          "address_line1": "Hauptstraße 1",
+          "address_line2": "",
+          "city": "Berlin",
+          "postal_code": "10115",
+          "tax_id": ""
+        },
+        "promo": "WINTER",
+        "total": 0
+      },
+      "outcome": {
+        "status": "none"
+      }
+    },
+    {
+      "name": "a saved order draft with a nested answer",
+      "call": "read_order",
+      "status": 200,
+      "body": {
+        "page": "plan:plan_survival",
+        "cycle": "year",
+        "order": {
+          "ram": {
+            "gb": 8
+          }
+        },
+        "address": {
+          "country": "DE",
+          "state": "",
+          "address_line1": "Hauptstraße 1",
+          "address_line2": "",
+          "city": "Berlin",
+          "postal_code": "10115",
+          "tax_id": ""
+        },
+        "promo": "WINTER"
+      },
+      "outcome": {
+        "status": "none"
+      }
+    },
+    {
+      "name": "reading the order draft fails",
+      "call": "read_order",
+      "status": 500,
+      "body": null,
+      "outcome": {
+        "status": "error",
+        "code": "failed",
+        "message": "Could not read the order you started."
+      }
+    },
+    {
+      "name": "the order draft is saved",
+      "call": "save_order",
+      "status": 204,
+      "body": null,
+      "outcome": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "saving the order draft is refused as too large",
+      "call": "save_order",
+      "status": 413,
+      "body": {
+        "error": {
+          "code": "draft_too_large",
+          "message": "The draft is too large"
+        }
+      },
+      "outcome": {
+        "status": "error",
+        "code": "draft_too_large",
+        "message": "The draft is too large"
+      }
+    },
+    {
+      "name": "the order draft is cleared",
+      "call": "clear_order",
+      "status": 204,
+      "body": null,
+      "outcome": {
+        "status": "ok"
+      }
     }
   ]
 }

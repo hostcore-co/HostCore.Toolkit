@@ -72,6 +72,38 @@ export function initialOrderValues(form: readonly OrderFormComponent[]): OrderVa
   return values
 }
 
+/**
+ * An order form's first answers with what the visitor had entered before
+ * signing in put back (`saved`, from the order draft). A saved answer is
+ * used only where it still fits the form: a component with that key and
+ * value type, and for a choice, one of its current options.
+ */
+export function restoreOrderValues(form: readonly OrderFormComponent[], saved: Readonly<Record<string, unknown>>): OrderValues {
+  const values = initialOrderValues(form)
+  for (const component of form) {
+    const value = saved[component.key]
+    if (value === undefined || typeof value !== typeof values[component.key]) continue
+    switch (component.type) {
+      case 'radio':
+      case 'slider':
+      case 'dropdown':
+        if (component.children?.some((c) => c.value === value)) values[component.key] = value as string
+        break
+      case 'location-multi-dropdown':
+        if (component.dropdown?.some((r) => r.children.some((c) => c.value === value))) values[component.key] = value as string
+        break
+      default:
+        values[component.key] = value as string | boolean
+    }
+  }
+  return values
+}
+
+/** Whether any field of a billing address was filled in. */
+export function hasBillingAddress(address: BillingAddress): boolean {
+  return Object.values(address).some((v) => v.trim() !== '')
+}
+
 /** The components of an order form in the order they are shown. */
 export function sortedOrderForm(form: readonly OrderFormComponent[]): OrderFormComponent[] {
   return form.slice().sort((a, b) => a.order - b.order)

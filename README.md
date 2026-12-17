@@ -5,7 +5,7 @@ contract your components are written against, and the toolchain that turns
 them into a bundle the platform will run.
 
 ```bash
-bun add github:hostcore-co/HostCore.Toolkit#v2.0.0
+bun add github:hostcore-co/HostCore.Toolkit#v2.0.2
 ```
 
 That gives you both — `@hostcore/toolkit` to import from, and `hct` to build
@@ -506,7 +506,7 @@ request your pages sent at `/_dev/requests`.
 // package.json
 {
   "dependencies": {
-    "@hostcore/toolkit": "github:hostcore-co/HostCore.Toolkit#v2.0.0",
+    "@hostcore/toolkit": "github:hostcore-co/HostCore.Toolkit#v2.0.2",
     "react": "~19.3.1",
     "react-dom": "~19.3.1"
   },
@@ -690,5 +690,5 @@ their dependencies too, including the older Vite `examples/legacy` builds
 with.
 
 A release is tagged `v<version>`, with `version` from `package.json`
-(`hct --version` prints it); the `#v2.0.0` in a template's dependency is
+(`hct --version` prints it); the `#v2.0.2` in a template's dependency is
 that tag, and `hct init` writes the tag of the release that ran it.
